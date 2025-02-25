@@ -1,0 +1,5 @@
+[33mcommit 06b481065573cd7cadcb8dfce192693c7fa75fa6[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmaster[m[33m, [m[1;31morigin/master[m[33m)[m
+Author: Cyril Marchand <marchand.cyr@gmail.com>
+Date:   Tue Feb 25 14:30:06 2025 +0100
+
+    Optimize codebase: Fix navigation structure, improve component architecture, resolve hook issues in tests, enhance documentation

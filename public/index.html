@@ -10,10 +10,46 @@
       margin: 0;
       padding: 0;
     }
+    #error-display {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 0, 0, 0.8);
+      color: white;
+      padding: 10px;
+      font-family: monospace;
+      max-height: 50%;
+      overflow: auto;
+      z-index: 9999;
+      display: none;
+    }
   </style>
 </head>
 <body>
   <div id="root"></div>
+  <div id="error-display"></div>
+  <script>
+    // Error handling to catch and display any errors
+    window.onerror = function(message, source, lineno, colno, error) {
+      const errorDisplay = document.getElementById('error-display');
+      errorDisplay.style.display = 'block';
+      errorDisplay.innerHTML += `<p><strong>Error:</strong> ${message}<br>
+                                <strong>Source:</strong> ${source}:${lineno}:${colno}</p>`;
+      console.error('Caught error:', error);
+      return true;
+    };
+    
+    // Check if the root element is being populated
+    setTimeout(function() {
+      const root = document.getElementById('root');
+      if (root && root.children.length === 0) {
+        const errorDisplay = document.getElementById('error-display');
+        errorDisplay.style.display = 'block';
+        errorDisplay.innerHTML += '<p><strong>Warning:</strong> App did not render anything to the root element after 5 seconds.</p>';
+      }
+    }, 5000);
+  </script>
   <script src="/bundle.web.js"></script>
 </body>
 </html> 

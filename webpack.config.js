@@ -1,11 +1,13 @@
 const path = require('path');
 const webpack = require('webpack');
+const HtmlWebpackPlugin = require('html-webpack-plugin');
 
 module.exports = {
   entry: './index.web.js',
   output: {
     path: path.resolve(__dirname, 'dist'),
     filename: 'bundle.web.js',
+    publicPath: '/',
   },
   module: {
     rules: [
@@ -25,20 +27,40 @@ module.exports = {
         use: [
           {
             loader: 'file-loader',
+            options: {
+              name: '[name].[ext]',
+              outputPath: 'images/',
+            },
           },
         ],
       },
     ],
   },
   resolve: {
-    extensions: ['.web.js', '.js', '.web.tsx', '.tsx', '.web.ts', '.ts'],
+    extensions: ['.web.js', '.js', '.web.tsx', '.tsx', '.web.ts', '.ts', '.json'],
     alias: {
       'react-native$': 'react-native-web',
+      // Add aliases for native modules that need web replacements
+      'react-native-fs': path.resolve(__dirname, 'src/utils/web/fs-polyfill.js'),
+      'react-native-camera': path.resolve(__dirname, 'src/utils/web/camera-polyfill.js'),
+      'react-native-vector-icons/lib/create-icon-set': path.resolve(__dirname, 'src/utils/web/vector-icons-polyfill.js'),
+      'react-native-vector-icons/MaterialCommunityIcons': path.resolve(__dirname, 'src/utils/web/vector-icons-polyfill.js'),
+      'react-native-vector-icons/MaterialIcons': path.resolve(__dirname, 'src/utils/web/vector-icons-polyfill.js'),
+      'react-native-vector-icons/Ionicons': path.resolve(__dirname, 'src/utils/web/vector-icons-polyfill.js'),
+      'react-native-vector-icons/FontAwesome': path.resolve(__dirname, 'src/utils/web/vector-icons-polyfill.js'),
+      'react-native-vector-icons/FontAwesome5': path.resolve(__dirname, 'src/utils/web/vector-icons-polyfill.js'),
+      'react-native-vector-icons/Feather': path.resolve(__dirname, 'src/utils/web/vector-icons-polyfill.js'),
     },
   },
   plugins: [
     new webpack.DefinePlugin({
       __DEV__: process.env.NODE_ENV !== 'production',
+      Platform: JSON.stringify({ OS: 'web' }),
+    }),
+    new HtmlWebpackPlugin({
+      template: path.join(__dirname, 'public', 'index.html'),
+      filename: 'index.html',
+      inject: false,
     }),
   ],
   devServer: {
@@ -47,5 +69,7 @@ module.exports = {
     },
     compress: true,
     port: 9000,
+    historyApiFallback: true,
+    hot: true,
   },
 }; 
