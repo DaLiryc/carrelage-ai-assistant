@@ -15,7 +15,12 @@ src/
 │   ├── configuration/  # Tile configuration screens
 │   ├── export/         # Export and sharing screens
 │   ├── measurement/    # Room measurement screens
+│   │   ├── RoomTypeScreen.tsx        # Room type selection screen
+│   │   ├── RectangularRoomScreen.tsx # Rectangular room measurement
+│   │   ├── IrregularRoomScreen.tsx   # Irregular room measurement
+│   │   └── MeasurementScreen.tsx     # Main measurement screen
 │   └── preview/        # Layout preview and cutting guide screens
+├── Navigation.tsx      # Navigation configuration
 ├── types/              # TypeScript type definitions
 └── utils/              # Utility functions and helpers
     ├── calculations/   # Layout optimization and material calculation
@@ -25,11 +30,39 @@ src/
 
 ### Key Files and Directories
 
-- **App.tsx**: Main application component and navigation configuration
+- **App.tsx**: Main application component
+- **src/Navigation.tsx**: Navigation configuration and type definitions
 - **src/types/index.ts**: Core type definitions for the application
 - **src/utils/calculations/LayoutOptimizer.ts**: Logic for tile layout optimization
 - **src/utils/calculations/MaterialCalculator.ts**: Material estimation calculations
 - **src/screens/**: Screen components for different parts of the application
+
+## Recent Optimizations
+
+The codebase has been optimized with the following improvements:
+
+1. **Navigation Structure**: 
+   - Centralized navigation configuration in `Navigation.tsx`
+   - Improved type definitions for navigation props
+   - Fixed navigation-related issues in tests
+
+2. **Component Architecture**:
+   - Enhanced component structure with clear separation of concerns
+   - Added new screen components for different room types
+   - Improved component reusability
+
+3. **Testing Framework**:
+   - Fixed "Invalid hook call" errors in tests
+   - Improved mocking of navigation and hooks
+   - Enhanced test coverage
+
+4. **Type Safety**:
+   - Improved TypeScript type definitions throughout the codebase
+   - Eliminated type errors and improved type checking
+
+5. **Code Reusability**:
+   - Enhanced reusable components and utility functions
+   - Improved code organization and structure
 
 ## Development Workflow
 
@@ -73,6 +106,39 @@ To run specific tests:
 ```bash
 npm test -- -t "test name pattern"
 ```
+
+#### Testing Components with Navigation
+
+When testing components that use navigation, follow these best practices:
+
+1. **Mock the Navigation Container**:
+   ```typescript
+   const MockNavigationContainer = ({ children }: { children: React.ReactNode }) => <>{children}</>;
+   ```
+
+2. **Create a mock navigation object**:
+   ```typescript
+   const mockNavigation = {
+     navigate: jest.fn(),
+     goBack: jest.fn(),
+     // Add other required navigation methods
+   } as unknown as StackNavigationProp<RootStackParamList, 'ScreenName'>;
+   ```
+
+3. **Render components with the mock navigation**:
+   ```typescript
+   render(
+     <MockNavigationContainer>
+       <YourComponent navigation={mockNavigation} />
+     </MockNavigationContainer>
+   );
+   ```
+
+4. **Test navigation actions**:
+   ```typescript
+   fireEvent.press(getByText('Button Text'));
+   expect(mockNavigation.navigate).toHaveBeenCalledWith('TargetScreen');
+   ```
 
 ### Debugging
 
@@ -187,6 +253,11 @@ See `INSTRUCTIONS.md` for detailed instructions on building for production.
 3. **Type Errors**:
    - Make sure TypeScript definitions are up to date
    - Run `npm run tsc` to check for type errors
+
+4. **Navigation Issues**:
+   - Check that screen names match in the navigation configuration
+   - Verify that navigation props are correctly typed
+   - Ensure navigation mocks are properly set up in tests
 
 ## Additional Resources
 
