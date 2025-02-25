@@ -18,20 +18,33 @@ A mobile application to help with tile layout planning and cutting optimization 
 The project follows a modular architecture with the following structure:
 
 ```
-src/
-├── components/         # Reusable UI components
-│   ├── camera/         # Camera-related components for measurements
-│   └── measurement/    # Room measurement components
-├── screens/            # App screens
-│   ├── configuration/  # Tile configuration screens
-│   ├── export/         # Export and sharing screens
-│   ├── measurement/    # Room measurement screens
-│   └── preview/        # Layout preview and cutting guide screens
-├── types/              # TypeScript type definitions
-└── utils/              # Utility functions and helpers
-    ├── calculations/   # Layout optimization and material calculation
-    ├── export/         # Export utilities
-    └── storage/        # Project storage and persistence
+├── App.tsx                   # Main application component
+├── src/
+│   ├── components/           # Reusable UI components
+│   │   ├── camera/           # Camera-related components for measurements
+│   │   └── measurement/      # Room measurement components
+│   ├── screens/              # App screens
+│   │   ├── configuration/    # Tile configuration screens
+│   │   ├── export/           # Export and sharing screens
+│   │   ├── measurement/      # Room measurement screens
+│   │   ├── preview/          # Layout preview and cutting guide screens
+│   │   ├── HomeScreen.tsx    # Application home screen
+│   │   ├── ProjectDetailScreen.tsx # Project details screen
+│   │   ├── ProjectsListScreen.tsx  # Projects list screen
+│   │   └── HelpScreen.tsx    # Help and tutorial screen
+│   ├── types/                # TypeScript type definitions
+│   │   ├── global.d.ts       # Global type definitions
+│   │   ├── declarations.d.ts # Module declarations
+│   │   └── svg.d.ts          # SVG-related type definitions
+│   └── utils/                # Utility functions and helpers
+│       ├── calculations/     # Layout optimization and material calculation
+│       ├── export/           # Export utilities 
+│       ├── storage/          # Project storage and persistence
+│       └── theme.ts          # Application theme configuration
+├── public/                   # Static assets for web version
+├── .env                      # Environment configuration
+├── package.json              # Project dependencies
+└── tsconfig.json             # TypeScript configuration
 ```
 
 ## Pattern-Specific Material Calculations
@@ -143,18 +156,35 @@ The app has been implemented with a focus on accuracy and usability:
 
 3. Run the app:
    ```
+   # For Web
+   npm run web
+   
    # For iOS
-   npx react-native run-ios
+   npm run ios
    
    # For Android
-   npx react-native run-android
+   npm run android
    ```
+
+## Environment Configuration
+
+The application uses environment variables for configuration. Copy the `.env.example` file to `.env` and adjust the values as needed:
+
+```
+API_BASE_URL=https://api.carrelage-assistant.com
+ENABLE_ANALYTICS=true
+LOGGING_LEVEL=error
+ENVIRONMENT=development
+VERSION=1.0.0
+BUILD_NUMBER=10
+```
 
 ## Technologies Used
 
 - **React Native**: Cross-platform mobile framework
 - **TypeScript**: Type-safe JavaScript
 - **React Navigation**: Navigation library
+- **React Native Paper**: Material Design components
 - **React Native SVG**: SVG rendering for layouts
 - **Async Storage**: Local data persistence
 - **React Native Camera**: Camera integration
