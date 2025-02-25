@@ -1,0 +1,252 @@
+/**
+ * Utility functions for local storage operations
+ */
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
+import RNFS from 'react-native-fs';
+import { Point } from '../calculations/MeasurementUtils';
+
+// Storage keys
+const STORAGE_KEYS = {
+  PROJECTS: 'tile_cutting_app_projects',
+  CURRENT_PROJECT: 'tile_cutting_app_current_project',
+};
+
+// Tile pattern type
+export type TilePattern = 'grid' | 'brick' | 'herringbone' | 'diagonal';
+
+// Tile configuration interface
+export interface TileConfig {
+  width: number;
+  length: number;
+  thickness: number;
+  pattern: TilePattern;
+  groutWidth: number;
+  wallSpacing: number;
+}
+
+// Project data interface
+export interface ProjectData {
+  id: string;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+  roomType: 'rectangular' | 'irregular';
+  dimensions: {
+    width: number;
+    length: number;
+  } | {
+    points: Point[];
+    area: number;
+    perimeter: number;
+  };
+  unit: 'feet' | 'meters';
+  images: string[]; // Array of image URIs
+  referenceObject?: {
+    realWorldLength: number;
+    pixelLength: number;
+    description: string;
+  };
+  tileConfig?: TileConfig;
+  layoutResults?: {
+    totalTiles: number;
+    wholeTiles: number;
+    cutTiles: number;
+    wastagePercentage: number;
+  };
+}
+
+/**
+ * Type guard to check if dimensions are for a rectangular room
+ */
+export const isRectangularDimensions = (
+  dimensions: ProjectData['dimensions']
+): dimensions is { width: number; length: number } => {
+  return 'width' in dimensions && 'length' in dimensions;
+};
+
+/**
+ * Type guard to check if dimensions are for an irregular room
+ */
+export const isIrregularDimensions = (
+  dimensions: ProjectData['dimensions']
+): dimensions is { points: Point[]; area: number; perimeter: number } => {
+  return 'points' in dimensions && 'area' in dimensions && 'perimeter' in dimensions;
+};
+
+/**
+ * Save a captured image to local storage
+ * @param imageUri URI of the captured image
+ * @returns Promise resolving to the new URI of the saved image
+ */
+export const saveImage = async (imageUri: string): Promise<string> => {
+  try {
+    // Generate a unique filename
+    const timestamp = new Date().getTime();
+    const filename = `room_image_${timestamp}.jpg`;
+    
+    // Determine the destination path
+    const destPath = Platform.OS === 'ios' 
+      ? `${RNFS.DocumentDirectoryPath}/${filename}`
+      : `${RNFS.ExternalDirectoryPath}/${filename}`;
+    
+    // Copy the image to the app's storage
+    await RNFS.copyFile(imageUri, destPath);
+    
+    return destPath;
+  } catch (error) {
+    console.error('Error saving image:', error);
+    // If there's an error, return the original URI
+    return imageUri;
+  }
+};
+
+/**
+ * Delete an image from local storage
+ * @param imageUri URI of the image to delete
+ * @returns Promise resolving to a boolean indicating success
+ */
+export const deleteImage = async (imageUri: string): Promise<boolean> => {
+  try {
+    // Check if the file exists
+    const exists = await RNFS.exists(imageUri);
+    if (exists) {
+      await RNFS.unlink(imageUri);
+      return true;
+    }
+    return false;
+  } catch (error) {
+    console.error('Error deleting image:', error);
+    return false;
+  }
+};
+
+/**
+ * Save a project to local storage
+ * @param project Project data to save
+ * @returns Promise resolving to the saved project
+ */
+export const saveProject = async (project: ProjectData): Promise<ProjectData> => {
+  try {
+    // Get existing projects
+    const existingProjectsJson = await AsyncStorage.getItem(STORAGE_KEYS.PROJECTS);
+    const existingProjects: ProjectData[] = existingProjectsJson 
+      ? JSON.parse(existingProjectsJson) 
+      : [];
+    
+    // Update the project's updatedAt timestamp
+    const updatedProject = {
+      ...project,
+      updatedAt: new Date().getTime(),
+    };
+    
+    // Find if the project already exists
+    const projectIndex = existingProjects.findIndex(p => p.id === project.id);
+    
+    if (projectIndex >= 0) {
+      // Update existing project
+      existingProjects[projectIndex] = updatedProject;
+    } else {
+      // Add new project
+      existingProjects.push(updatedProject);
+    }
+    
+    // Save updated projects list
+    await AsyncStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(existingProjects));
+    
+    // Set as current project
+    await AsyncStorage.setItem(STORAGE_KEYS.CURRENT_PROJECT, project.id);
+    
+    return updatedProject;
+  } catch (error) {
+    console.error('Error saving project:', error);
+    throw error;
+  }
+};
+
+/**
+ * Get a project by ID
+ * @param projectId ID of the project to retrieve
+ * @returns Promise resolving to the project data or null if not found
+ */
+export const getProject = async (projectId: string): Promise<ProjectData | null> => {
+  try {
+    const projectsJson = await AsyncStorage.getItem(STORAGE_KEYS.PROJECTS);
+    if (!projectsJson) return null;
+    
+    const projects: ProjectData[] = JSON.parse(projectsJson);
+    return projects.find(p => p.id === projectId) || null;
+  } catch (error) {
+    console.error('Error getting project:', error);
+    return null;
+  }
+};
+
+/**
+ * Get all projects
+ * @returns Promise resolving to an array of all projects
+ */
+export const getAllProjects = async (): Promise<ProjectData[]> => {
+  try {
+    const projectsJson = await AsyncStorage.getItem(STORAGE_KEYS.PROJECTS);
+    return projectsJson ? JSON.parse(projectsJson) : [];
+  } catch (error) {
+    console.error('Error getting all projects:', error);
+    return [];
+  }
+};
+
+/**
+ * Delete a project
+ * @param projectId ID of the project to delete
+ * @returns Promise resolving to a boolean indicating success
+ */
+export const deleteProject = async (projectId: string): Promise<boolean> => {
+  try {
+    // Get the project first to delete associated images
+    const project = await getProject(projectId);
+    if (project) {
+      // Delete associated images
+      for (const imageUri of project.images) {
+        await deleteImage(imageUri);
+      }
+    }
+    
+    // Get all projects
+    const projectsJson = await AsyncStorage.getItem(STORAGE_KEYS.PROJECTS);
+    if (!projectsJson) return false;
+    
+    const projects: ProjectData[] = JSON.parse(projectsJson);
+    const updatedProjects = projects.filter(p => p.id !== projectId);
+    
+    // Save updated projects list
+    await AsyncStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(updatedProjects));
+    
+    // If this was the current project, clear that setting
+    const currentProjectId = await AsyncStorage.getItem(STORAGE_KEYS.CURRENT_PROJECT);
+    if (currentProjectId === projectId) {
+      await AsyncStorage.removeItem(STORAGE_KEYS.CURRENT_PROJECT);
+    }
+    
+    return true;
+  } catch (error) {
+    console.error('Error deleting project:', error);
+    return false;
+  }
+};
+
+/**
+ * Get the current project
+ * @returns Promise resolving to the current project or null if none
+ */
+export const getCurrentProject = async (): Promise<ProjectData | null> => {
+  try {
+    const currentProjectId = await AsyncStorage.getItem(STORAGE_KEYS.CURRENT_PROJECT);
+    if (!currentProjectId) return null;
+    
+    return getProject(currentProjectId);
+  } catch (error) {
+    console.error('Error getting current project:', error);
+    return null;
+  }
+}; 
