@@ -209,6 +209,26 @@ The app has been implemented with a focus on accuracy and usability:
    npm run android
    ```
 
+### Development and Debugging
+
+The application supports two running modes:
+
+1. **Normal Mode**: Standard application view for regular development and testing
+   ```
+   npm run web
+   ```
+
+2. **Debug Mode**: Enhanced diagnostic view with additional debugging tools and component visualization
+   ```
+   npm run debug-web
+   ```
+
+When switching between modes, the application will use different entry points:
+- Normal mode uses `index.web.js` which points to the main `App.tsx`
+- Debug mode uses `index.debug.js` which points to `SimpleDiagnosticApp.tsx`
+
+This allows developers to easily switch between clean UI for regular testing and a diagnostic interface for troubleshooting.
+
 ## Environment Configuration
 
 The application uses environment variables for configuration. Copy the `.env.example` file to `.env` and adjust the values as needed:

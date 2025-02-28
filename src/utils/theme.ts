@@ -94,30 +94,38 @@ const textVariants = {
 
 const theme = {
   ...DefaultTheme,
-  roundness: 8,
   colors: {
     ...DefaultTheme.colors,
-    primary: themeColors.primaryBlue,
-    accent: themeColors.accentTeal,
-    background: themeColors.white,
-    surface: themeColors.white,
-    text: themeColors.darkGray,
-    error: themeColors.error,
-    success: themeColors.success,
-    warning: themeColors.warning,
-    disabled: themeColors.lightGray,
-    placeholder: themeColors.darkGray + '80', // 50% opacity
-    backdrop: themeColors.darkGray + '40',  // 25% opacity
-    notification: themeColors.primaryBlue,
+    primary: '#4a6da7',
+    accent: '#f1c40f',
+    background: '#f5f5f5',
+    surface: '#ffffff',
+    text: '#333333',
+    error: '#d32f2f',
+    disabled: '#9e9e9e',
   },
+  themeColors: {
+    white: '#ffffff',
+    background: '#f5f5f5',
+    error: '#d32f2f',
+    success: '#4caf50',
+    warning: '#ff9800',
+    info: '#2196f3',
+  },
+  spacing: {
+    xs: 4,
+    sm: 8,
+    md: 16,
+    lg: 24,
+    xl: 32,
+  },
+  roundness: 8,
   fonts: {
     ...baseFonts,
     ...textVariants,
   },
-  spacing,
   fontSizes,
   fontWeights,
-  themeColors,
 };
 
 export default theme; 

@@ -13,6 +13,8 @@ import { RouteProp } from '@react-navigation/native';
 import Svg, { Rect, Line, Polygon } from 'react-native-svg';
 import { getProject, saveProject, ProjectData, isRectangularDimensions, isIrregularDimensions } from '../../utils/storage/StorageUtils';
 import { calculateOptimalLayout, LayoutResult, Tile, OptimizationOptions } from '../../utils/calculations/LayoutOptimizer';
+import { Button } from 'react-native-paper';
+import theme from '../../utils/theme';
 
 type RootStackParamList = {
   Home: undefined;
@@ -40,6 +42,8 @@ const LayoutPreviewScreen = ({ navigation, route }: LayoutPreviewScreenProps): R
     minimizeCuts: true,
     allowRotation: false
   });
+  
+  const { measurements, tileConfig } = route.params;
   
   useEffect(() => {
     loadProject();
@@ -424,6 +428,20 @@ const LayoutPreviewScreen = ({ navigation, route }: LayoutPreviewScreenProps): R
     );
   };
   
+  // Calculate total area
+  const totalArea = measurements.width * measurements.length;
+  
+  // Calculate number of tiles needed (rough estimate)
+  const tileArea = (tileConfig.width / 100) * (tileConfig.height / 100); // Convert cm² to m²
+  const tilesNeeded = Math.ceil(totalArea / tileArea * 1.1); // Add 10% for waste
+
+  const handleNext = () => {
+    navigation.navigate('CuttingGuide', {
+      measurements,
+      tileConfig,
+    });
+  };
+  
   if (loading && !layoutCalculated) {
     return (
       <View style={styles.loadingContainer}>
@@ -447,6 +465,49 @@ const LayoutPreviewScreen = ({ navigation, route }: LayoutPreviewScreenProps): R
       {renderOptimizationOptions()}
       {renderActionButtons()}
       
+      <View style={styles.infoContainer}>
+        <Text style={styles.subtitle}>Room Dimensions</Text>
+        <Text style={styles.info}>Width: {measurements.width}m</Text>
+        <Text style={styles.info}>Length: {measurements.length}m</Text>
+        <Text style={styles.info}>Height: {measurements.height}m</Text>
+        <Text style={styles.info}>Total Area: {totalArea.toFixed(2)}m²</Text>
+      </View>
+
+      <View style={styles.infoContainer}>
+        <Text style={styles.subtitle}>Tile Configuration</Text>
+        <Text style={styles.info}>Width: {tileConfig.width}cm</Text>
+        <Text style={styles.info}>Height: {tileConfig.height}cm</Text>
+        <Text style={styles.info}>Thickness: {tileConfig.thickness}cm</Text>
+        <Text style={styles.info}>Spacing: {tileConfig.spacing}mm</Text>
+        <Text style={styles.info}>Pattern: {tileConfig.pattern}</Text>
+      </View>
+
+      <View style={styles.infoContainer}>
+        <Text style={styles.subtitle}>Estimated Materials</Text>
+        <Text style={styles.info}>Tiles Needed: {tilesNeeded}</Text>
+        <Text style={styles.info}>(Including 10% extra for cuts and waste)</Text>
+      </View>
+
+      <View style={styles.previewContainer}>
+        <Text style={styles.subtitle}>Layout Preview</Text>
+        {/* TODO: Add actual layout preview visualization */}
+        <View style={styles.previewPlaceholder}>
+          <Text style={styles.placeholderText}>
+            Layout visualization coming soon
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.buttonContainer}>
+        <Button
+          mode="contained"
+          onPress={handleNext}
+          style={styles.button}
+        >
+          Next: Cutting Guide
+        </Button>
+      </View>
+      
       <View style={styles.buttonContainer}>
         <TouchableOpacity
           style={styles.button}
@@ -462,7 +523,7 @@ const LayoutPreviewScreen = ({ navigation, route }: LayoutPreviewScreenProps): R
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: theme.colors.background,
   },
   loadingContainer: {
     flex: 1,
@@ -657,6 +718,33 @@ const styles = StyleSheet.create({
   actionButtonText: {
     color: 'white',
     fontWeight: 'bold',
+  },
+  infoContainer: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.roundness,
+    padding: theme.spacing.lg,
+    marginBottom: theme.spacing.lg,
+    elevation: 2,
+  },
+  info: {
+    fontSize: 16,
+    color: theme.colors.text,
+    marginBottom: theme.spacing.sm,
+  },
+  previewContainer: {
+    marginBottom: theme.spacing.xl,
+  },
+  previewPlaceholder: {
+    height: 200,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.roundness,
+    justifyContent: 'center',
+    alignItems: 'center',
+    elevation: 2,
+  },
+  placeholderText: {
+    fontSize: 16,
+    color: theme.colors.disabled,
   },
 });
 

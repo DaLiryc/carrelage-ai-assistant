@@ -1,331 +1,190 @@
 import React from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  TouchableOpacity, 
-  ScrollView, 
-  Image
-} from 'react-native';
-import { StackNavigationProp } from '@react-navigation/stack';
+import type { ReactElement } from 'react';
+import type { ViewStyle, TextStyle } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { List, Button } from 'react-native-paper';
+import theme from '../utils/theme';
 
-type RootStackParamList = {
-  Home: undefined;
-  Help: undefined;
-};
-
-type HelpScreenProps = {
-  navigation: StackNavigationProp<RootStackParamList, 'Help'>;
-};
-
-interface TutorialItem {
-  id: string;
-  title: string;
-  description: string;
-  icon: string;
+interface HelpScreenProps {
+  navigation: {
+    navigate: (screen: string) => void;
+  };
 }
 
-const tutorials: TutorialItem[] = [
-  {
-    id: '1',
-    title: 'Getting Started',
-    description: 'Learn the basics of the Tile Cutting Guide app and how to create your first project.',
-    icon: '🚀',
-  },
-  {
-    id: '2',
-    title: 'Measuring Your Room',
-    description: 'How to accurately measure your room dimensions using the app.',
-    icon: '📏',
-  },
-  {
-    id: '3',
-    title: 'Using the Camera',
-    description: 'Tips for taking good photos and using reference objects for accurate measurements.',
-    icon: '📷',
-  },
-  {
-    id: '4',
-    title: 'Irregular Room Shapes',
-    description: 'How to measure and create layouts for non-rectangular rooms.',
-    icon: '🔷',
-  },
-  {
-    id: '5',
-    title: 'Tile Configuration',
-    description: 'Understanding tile patterns and how to configure them for your project.',
-    icon: '🧩',
-  },
-  {
-    id: '6',
-    title: 'Reading Layout Results',
-    description: 'How to interpret the layout preview and optimize your tile placement.',
-    icon: '📊',
-  },
-];
-
-const HelpScreen: React.FC<HelpScreenProps> = ({ navigation }) => {
-  const renderTutorialItem = (item: TutorialItem) => {
-    return (
-      <TouchableOpacity 
-        key={item.id}
-        style={styles.tutorialItem}
-        onPress={() => {
-          // In a complete implementation, this would navigate to a specific tutorial screen
-          // For now, we'll just show an alert
-          alert(`Tutorial: ${item.title}\n\nThis feature is coming soon!`);
-        }}
-      >
-        <View style={styles.tutorialIcon}>
-          <Text style={styles.iconText}>{item.icon}</Text>
-        </View>
-        <View style={styles.tutorialContent}>
-          <Text style={styles.tutorialTitle}>{item.title}</Text>
-          <Text style={styles.tutorialDescription}>{item.description}</Text>
-        </View>
-      </TouchableOpacity>
-    );
+interface ListIconProps {
+  color: string;
+  style: {
+    marginLeft: number;
+    marginRight: number;
+    marginVertical?: number;
   };
+}
 
+interface Styles {
+  container: ViewStyle;
+  content: ViewStyle;
+  title: TextStyle;
+  subtitle: TextStyle;
+  section: ViewStyle;
+  buttonContainer: ViewStyle;
+  button: ViewStyle;
+}
+
+const HelpScreen = ({ navigation }: HelpScreenProps): ReactElement => {
   return (
     <ScrollView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Help & Tutorials</Text>
-        <Text style={styles.subtitle}>Learn how to use the Tile Cutting Guide app</Text>
-      </View>
+      <View style={styles.content}>
+        <Text style={styles.title}>Help & Support</Text>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Quick Start Guide</Text>
-        <View style={styles.quickStartContainer}>
-          <View style={styles.quickStartStep}>
-            <View style={styles.stepCircle}>
-              <Text style={styles.stepNumber}>1</Text>
-            </View>
-            <Text style={styles.stepText}>Create a new project</Text>
-          </View>
-          <View style={styles.quickStartStep}>
-            <View style={styles.stepCircle}>
-              <Text style={styles.stepNumber}>2</Text>
-            </View>
-            <Text style={styles.stepText}>Measure your room</Text>
-          </View>
-          <View style={styles.quickStartStep}>
-            <View style={styles.stepCircle}>
-              <Text style={styles.stepNumber}>3</Text>
-            </View>
-            <Text style={styles.stepText}>Configure tiles</Text>
-          </View>
-          <View style={styles.quickStartStep}>
-            <View style={styles.stepCircle}>
-              <Text style={styles.stepNumber}>4</Text>
-            </View>
-            <Text style={styles.stepText}>View layout preview</Text>
-          </View>
+        <View style={styles.section}>
+          <Text style={styles.subtitle}>Quick Start Guide</Text>
+          
+          <List.Section>
+            <List.Item
+              title="1. Start a New Project"
+              description="Click 'Start New Project' on the home screen"
+              left={(props: ListIconProps) => <List.Icon {...props} icon="numeric-1-circle" />}
+            />
+            <List.Item
+              title="2. Enter Room Measurements"
+              description="Provide the width, length, and height of your room"
+              left={(props: ListIconProps) => <List.Icon {...props} icon="numeric-2-circle" />}
+            />
+            <List.Item
+              title="3. Configure Tiles"
+              description="Enter tile dimensions and select layout pattern"
+              left={(props: ListIconProps) => <List.Icon {...props} icon="numeric-3-circle" />}
+            />
+            <List.Item
+              title="4. Review Layout"
+              description="Preview the tile layout and make adjustments"
+              left={(props: ListIconProps) => <List.Icon {...props} icon="numeric-4-circle" />}
+            />
+            <List.Item
+              title="5. Get Materials List"
+              description="View detailed material requirements"
+              left={(props: ListIconProps) => <List.Icon {...props} icon="numeric-5-circle" />}
+            />
+          </List.Section>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.subtitle}>Frequently Asked Questions</Text>
+          
+          <List.AccordionGroup>
+            <List.Accordion
+              title="How accurate are the calculations?"
+              id="1"
+            >
+              <List.Item
+                description="Our calculations include a 10% margin for waste and cuts. The actual amount needed may vary based on the complexity of your room and installation method."
+              />
+            </List.Accordion>
+
+            <List.Accordion
+              title="What tile patterns are supported?"
+              id="2"
+            >
+              <List.Item
+                description="We currently support grid (straight), brick (offset), and diagonal patterns. Each pattern may require different amounts of tiles due to cutting requirements."
+              />
+            </List.Accordion>
+
+            <List.Accordion
+              title="How is grout calculated?"
+              id="3"
+            >
+              <List.Item
+                description="Grout calculations are based on tile spacing, depth, and total length of grout lines. We assume a standard depth of 3mm for calculations."
+              />
+            </List.Accordion>
+
+            <List.Accordion
+              title="Can I save my projects?"
+              id="4"
+            >
+              <List.Item
+                description="Yes, all projects are automatically saved and can be accessed from the 'View Projects' section on the home screen."
+              />
+            </List.Accordion>
+          </List.AccordionGroup>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.subtitle}>Tips & Best Practices</Text>
+          
+          <List.Section>
+            <List.Item
+              title="Measure Accurately"
+              description="Double-check all measurements before starting. Small errors can significantly impact material requirements."
+              left={(props: ListIconProps) => <List.Icon {...props} icon="ruler" />}
+            />
+            <List.Item
+              title="Consider Obstacles"
+              description="Account for doors, windows, and fixtures when planning your layout."
+              left={(props: ListIconProps) => <List.Icon {...props} icon="wall" />}
+            />
+            <List.Item
+              title="Pattern Selection"
+              description="Different patterns can affect the amount of cutting required and overall waste."
+              left={(props: ListIconProps) => <List.Icon {...props} icon="grid" />}
+            />
+            <List.Item
+              title="Material Storage"
+              description="Order all materials at once and store them in the installation area for 24 hours before starting."
+              left={(props: ListIconProps) => <List.Icon {...props} icon="package" />}
+            />
+          </List.Section>
+        </View>
+
+        <View style={styles.buttonContainer}>
+          <Button
+            mode="contained"
+            onPress={() => navigation.navigate('Home')}
+            style={styles.button}
+          >
+            Start New Project
+          </Button>
         </View>
       </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Video Tutorials</Text>
-        <View style={styles.videoContainer}>
-          <View style={styles.videoPlaceholder}>
-            <Text style={styles.videoPlaceholderText}>🎬</Text>
-            <Text style={styles.videoPlaceholderSubtext}>Videos coming soon!</Text>
-          </View>
-        </View>
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Tutorials</Text>
-        {tutorials.map(renderTutorialItem)}
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>FAQ</Text>
-        <TouchableOpacity style={styles.faqItem}>
-          <Text style={styles.faqQuestion}>How accurate are the measurements?</Text>
-          <Text style={styles.faqAnswer}>
-            When using reference objects correctly, measurements can be accurate to within 1-2%. For best results, use a known object like a standard door width.
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.faqItem}>
-          <Text style={styles.faqQuestion}>Can I save multiple layouts for comparison?</Text>
-          <Text style={styles.faqAnswer}>
-            This feature is coming in a future update. Currently, you can create multiple projects with different configurations.
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.faqItem}>
-          <Text style={styles.faqQuestion}>How do I export my layout?</Text>
-          <Text style={styles.faqAnswer}>
-            The export feature will be available in a future update, allowing you to save layouts as PDFs or share them.
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      <TouchableOpacity 
-        style={styles.supportButton}
-        onPress={() => {
-          // In a complete implementation, this would navigate to a support screen or open email
-          alert('Support contact: support@tilecuttingguide.com');
-        }}
-      >
-        <Text style={styles.supportButtonText}>Contact Support</Text>
-      </TouchableOpacity>
     </ScrollView>
   );
 };
 
-const styles = StyleSheet.create({
+const styles = StyleSheet.create<Styles>({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: theme.colors.background,
   },
-  header: {
-    padding: 20,
-    backgroundColor: '#2196F3',
-    alignItems: 'center',
+  content: {
+    padding: theme.spacing.lg,
   },
   title: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: 'white',
-    marginBottom: 8,
+    color: theme.colors.primary,
+    marginBottom: theme.spacing.xl,
   },
   subtitle: {
-    fontSize: 16,
-    color: 'rgba(255, 255, 255, 0.8)',
-    textAlign: 'center',
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: theme.colors.text,
+    marginBottom: theme.spacing.lg,
   },
   section: {
-    backgroundColor: 'white',
-    borderRadius: 8,
-    padding: 16,
-    margin: 16,
-    marginTop: 8,
-    marginBottom: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.roundness,
+    padding: theme.spacing.lg,
+    marginBottom: theme.spacing.lg,
     elevation: 2,
   },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 16,
-    color: '#333',
-  },
-  quickStartContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-  },
-  quickStartStep: {
-    width: '48%',
-    flexDirection: 'row',
+  buttonContainer: {
     alignItems: 'center',
-    marginBottom: 16,
+    marginTop: theme.spacing.lg,
   },
-  stepCircle: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: '#2196F3',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 8,
-  },
-  stepNumber: {
-    color: 'white',
-    fontWeight: 'bold',
-  },
-  stepText: {
-    fontSize: 14,
-    color: '#333',
-    flex: 1,
-  },
-  videoContainer: {
-    alignItems: 'center',
-  },
-  videoPlaceholder: {
+  button: {
     width: '100%',
-    height: 180,
-    backgroundColor: '#f0f0f0',
-    borderRadius: 8,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#ddd',
-  },
-  videoPlaceholderText: {
-    fontSize: 48,
-  },
-  videoPlaceholderSubtext: {
-    marginTop: 8,
-    fontSize: 16,
-    color: '#666',
-  },
-  tutorialItem: {
-    flexDirection: 'row',
-    backgroundColor: '#f9f9f9',
-    borderRadius: 8,
-    padding: 16,
-    marginBottom: 12,
-    borderLeftWidth: 4,
-    borderLeftColor: '#2196F3',
-  },
-  tutorialIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#e3f2fd',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 16,
-  },
-  iconText: {
-    fontSize: 20,
-  },
-  tutorialContent: {
-    flex: 1,
-  },
-  tutorialTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 4,
-  },
-  tutorialDescription: {
-    fontSize: 14,
-    color: '#666',
-  },
-  faqItem: {
-    backgroundColor: '#f9f9f9',
-    borderRadius: 8,
-    padding: 16,
-    marginBottom: 12,
-  },
-  faqQuestion: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 8,
-  },
-  faqAnswer: {
-    fontSize: 14,
-    color: '#666',
-    lineHeight: 20,
-  },
-  supportButton: {
-    backgroundColor: '#4CAF50',
-    padding: 16,
-    borderRadius: 8,
-    margin: 16,
-    alignItems: 'center',
-  },
-  supportButtonText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: 'bold',
+    maxWidth: 300,
   },
 });
 

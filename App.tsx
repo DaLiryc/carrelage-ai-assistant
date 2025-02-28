@@ -289,59 +289,75 @@ const AppContent = () => {
             barStyle="light-content" 
             backgroundColor={theme.colors.primary}
           />
-          <Stack.Navigator 
+          <Stack.Navigator
             initialRouteName="Home"
-            screenOptions={defaultScreenOptions}
+            screenOptions={{
+              headerStyle: {
+                backgroundColor: theme.colors.primary,
+              },
+              headerTintColor: theme.themeColors.white,
+              headerTitleStyle: {
+                fontWeight: 'bold',
+              },
+              cardStyle: { backgroundColor: theme.themeColors.background },
+            }}
           >
             <Stack.Screen 
               name="Home" 
               component={HomeScreen} 
-              options={{ title: 'Carrelage AI Assistant' }}
-            />
-            <Stack.Screen 
-              name="ProjectDetail" 
-              component={ProjectDetailScreen} 
-              options={{ title: 'Project Details' }}
+              options={{ 
+                title: 'Tile Cutting Assistant',
+                onError: (error) => {
+                  logEvent(`Navigation error on Home screen: ${error.message}`);
+                }
+              }} 
             />
             <Stack.Screen 
               name="ProjectsList" 
               component={ProjectsListScreen} 
-              options={{ title: 'All Projects' }}
+              options={{ title: 'Your Projects' }} 
+            />
+            <Stack.Screen 
+              name="ProjectDetail" 
+              component={ProjectDetailScreen} 
+              options={({ route }) => ({ 
+                title: `Project ${route.params?.projectId || ''}` 
+              })} 
             />
             <Stack.Screen 
               name="Measurement" 
               component={MeasurementScreen} 
-              options={{ title: 'Room Measurement' }}
+              options={{ title: 'Room Measurements' }} 
             />
             <Stack.Screen 
               name="TileConfig" 
               component={TileConfigScreen} 
-              options={{ title: 'Tile Configuration' }}
+              options={{ title: 'Tile Configuration' }} 
             />
             <Stack.Screen 
               name="Preview" 
               component={LayoutPreviewScreen} 
-              options={{ title: 'Layout Preview' }}
+              options={{ title: 'Layout Preview' }} 
             />
             <Stack.Screen 
               name="CuttingGuide" 
               component={CuttingGuideScreen} 
-              options={{ title: 'Cutting Guide' }}
+              options={{ title: 'Cutting Guide' }} 
             />
             <Stack.Screen 
               name="MaterialEstimate" 
               component={MaterialEstimateScreen} 
-              options={{ title: 'Material Estimate' }}
+              options={{ title: 'Material Estimate' }} 
             />
             <Stack.Screen 
               name="Export" 
               component={ExportScreen} 
-              options={{ title: 'Export Project' }}
+              options={{ title: 'Export Project' }} 
             />
             <Stack.Screen 
               name="Help" 
               component={HelpScreen} 
-              options={{ title: 'Help & Tutorials' }}
+              options={{ title: 'Help & Support' }} 
             />
           </Stack.Navigator>
         </SafeAreaView>

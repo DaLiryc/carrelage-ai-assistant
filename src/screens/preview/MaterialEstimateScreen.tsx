@@ -18,6 +18,8 @@ import {
   getDefaultMaterialPrices,
   MaterialPrices
 } from '../../utils/calculations/MaterialCalculator';
+import { Button, List, DataTable } from 'react-native-paper';
+import theme from '../../utils/theme';
 
 type RootStackParamList = {
   Home: undefined;
@@ -248,6 +250,12 @@ const MaterialEstimateScreen: React.FC<MaterialEstimateScreenProps> = ({ navigat
     );
   };
   
+  const handleNext = () => {
+    if (project) {
+      navigation.navigate('Export', { projectId: project.id });
+    }
+  };
+  
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -327,23 +335,13 @@ const MaterialEstimateScreen: React.FC<MaterialEstimateScreenProps> = ({ navigat
       {renderNotes()}
       
       <View style={styles.buttonContainer}>
-        <TouchableOpacity
+        <Button
+          mode="contained"
+          onPress={handleNext}
           style={styles.button}
-          onPress={() => navigation.goBack()}
         >
-          <Text style={styles.buttonText}>Back to Layout</Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity
-          style={[styles.button, styles.primaryButton]}
-          onPress={() => {
-            if (project) {
-              navigation.navigate('Export', { projectId: project.id });
-            }
-          }}
-        >
-          <Text style={[styles.buttonText, styles.primaryButtonText]}>Export Estimate</Text>
-        </TouchableOpacity>
+          <Text style={styles.buttonText}>Next: Export Project</Text>
+        </Button>
       </View>
     </ScrollView>
   );
@@ -352,7 +350,7 @@ const MaterialEstimateScreen: React.FC<MaterialEstimateScreenProps> = ({ navigat
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: theme.colors.background,
   },
   loadingContainer: {
     flex: 1,
@@ -523,26 +521,14 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   buttonContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    margin: 16,
+    alignItems: 'center',
   },
   button: {
-    flex: 1,
-    padding: 12,
-    borderRadius: 4,
-    backgroundColor: '#f0f0f0',
-    alignItems: 'center',
-    marginHorizontal: 8,
-  },
-  primaryButton: {
-    backgroundColor: '#FF9800',
+    width: '100%',
+    maxWidth: 300,
   },
   buttonText: {
     fontWeight: 'bold',
-    color: '#333',
-  },
-  primaryButtonText: {
     color: 'white',
   },
 });

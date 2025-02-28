@@ -9,6 +9,7 @@
     "ios": "react-native run-ios",
     "test": "jest",
     "web": "webpack serve --mode development",
+    "debug-web": "webpack serve --mode development --env debug=true",
     "build-web": "webpack --mode production",
     "postinstall": "patch-package"
   },
