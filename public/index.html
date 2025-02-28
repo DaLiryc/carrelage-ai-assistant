@@ -40,6 +40,31 @@
       return true;
     };
     
+    // Capture unhandled promise rejections
+    window.addEventListener('unhandledrejection', function(event) {
+      const errorDisplay = document.getElementById('error-display');
+      errorDisplay.style.display = 'block';
+      errorDisplay.innerHTML += `<p><strong>Unhandled Promise Rejection:</strong> ${event.reason}</p>`;
+      console.error('Unhandled rejection:', event.reason);
+    });
+    
+    // Monitor React errors through console.error
+    const originalConsoleError = console.error;
+    console.error = function(...args) {
+      originalConsoleError.apply(console, args);
+      
+      // Convert args to string for display
+      const errorMsg = args.map(arg => 
+        typeof arg === 'string' ? arg : 
+        (arg instanceof Error ? arg.stack || arg.message : 
+        JSON.stringify(arg, null, 2))
+      ).join(' ');
+      
+      const errorDisplay = document.getElementById('error-display');
+      errorDisplay.style.display = 'block';
+      errorDisplay.innerHTML += `<p><strong>Console Error:</strong> ${errorMsg}</p>`;
+    };
+    
     // Check if the root element is being populated
     setTimeout(function() {
       const root = document.getElementById('root');
@@ -49,6 +74,24 @@
         errorDisplay.innerHTML += '<p><strong>Warning:</strong> App did not render anything to the root element after 5 seconds.</p>';
       }
     }, 5000);
+    
+    // Check if the app unmounts unexpectedly
+    const checkAppMounted = setInterval(function() {
+      const root = document.getElementById('root');
+      if (root && root.children.length > 0) {
+        clearInterval(checkAppMounted);
+        
+        // Start monitoring for unexpected unmounting
+        const unmountChecker = setInterval(function() {
+          if (root.children.length === 0) {
+            clearInterval(unmountChecker);
+            const errorDisplay = document.getElementById('error-display');
+            errorDisplay.style.display = 'block';
+            errorDisplay.innerHTML += '<p><strong>Critical Error:</strong> App was mounted but then unmounted unexpectedly.</p>';
+          }
+        }, 500);
+      }
+    }, 1000);
   </script>
   <script src="/bundle.web.js"></script>
 </body>

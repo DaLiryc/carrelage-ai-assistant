@@ -49,6 +49,49 @@ const fontWeights = {
   bold: '700',
 };
 
+// Define the base font configurations
+const baseFonts = {
+  regular: {
+    fontFamily: 'Inter-Regular',
+    fontWeight: fontWeights.regular as any,
+  },
+  medium: {
+    fontFamily: 'Inter-Medium',
+    fontWeight: fontWeights.medium as any,
+  },
+  semibold: {
+    fontFamily: 'Inter-SemiBold',
+    fontWeight: fontWeights.semibold as any,
+  },
+  bold: {
+    fontFamily: 'Inter-Bold',
+    fontWeight: fontWeights.bold as any,
+  },
+};
+
+// Add all the required text variants for react-native-paper
+const textVariants = {
+  displayLarge: baseFonts.regular,
+  displayMedium: baseFonts.regular,
+  displaySmall: baseFonts.regular,
+  
+  headlineLarge: baseFonts.regular,
+  headlineMedium: baseFonts.regular,
+  headlineSmall: baseFonts.regular,
+  
+  titleLarge: baseFonts.medium,
+  titleMedium: baseFonts.medium,
+  titleSmall: baseFonts.medium,
+  
+  labelLarge: baseFonts.medium,
+  labelMedium: baseFonts.medium,
+  labelSmall: baseFonts.medium,
+  
+  bodyLarge: baseFonts.regular,
+  bodyMedium: baseFonts.regular,
+  bodySmall: baseFonts.regular,
+};
+
 const theme = {
   ...DefaultTheme,
   roundness: 8,
@@ -68,22 +111,8 @@ const theme = {
     notification: themeColors.primaryBlue,
   },
   fonts: {
-    regular: {
-      fontFamily: 'Inter-Regular',
-      fontWeight: fontWeights.regular as any,
-    },
-    medium: {
-      fontFamily: 'Inter-Medium',
-      fontWeight: fontWeights.medium as any,
-    },
-    semibold: {
-      fontFamily: 'Inter-SemiBold',
-      fontWeight: fontWeights.semibold as any,
-    },
-    bold: {
-      fontFamily: 'Inter-Bold',
-      fontWeight: fontWeights.bold as any,
-    },
+    ...baseFonts,
+    ...textVariants,
   },
   spacing,
   fontSizes,

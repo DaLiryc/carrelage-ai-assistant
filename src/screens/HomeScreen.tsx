@@ -1,251 +1,267 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, ScrollView, ActivityIndicator } from 'react-native';
-import { StackNavigationProp } from '@react-navigation/stack';
-import { getAllProjects, ProjectData } from '../utils/storage/StorageUtils';
-
-type RootStackParamList = {
-  Home: undefined;
-  Measurement: undefined;
-  ProjectDetail: { projectId: string };
-  ProjectsList: undefined;
-  Help: undefined;
-};
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  StatusBar,
+  ScrollView,
+  Alert,
+  Platform,
+  ViewStyle,
+  TextStyle
+} from 'react-native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../navigation/types';
+import Button from '../components/shared/Button';
+import Card from '../components/shared/Card';
+import TextInput from '../components/shared/TextInput';
+import Modal from '../components/shared/Modal';
+import ModalHeader from '../components/shared/ModalHeader';
+import { useLogger } from '../utils/Logger';
+import theme from '../utils/theme';
 
 type HomeScreenProps = {
-  navigation: StackNavigationProp<RootStackParamList, 'Home'>;
+  navigation: NativeStackNavigationProp<RootStackParamList, 'Home'>;
 };
 
+/**
+ * Home Screen for the Carrelage Tile Assistant Application
+ * Main entry point for users to access all app features
+ */
 const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
-  const [projects, setProjects] = useState<ProjectData[]>([]);
-  const [loading, setLoading] = useState(true);
+  const logger = useLogger('HomeScreen');
+  const [modalVisible, setModalVisible] = useState(false);
+  const [projectName, setProjectName] = useState('');
+  const [projectNameError, setProjectNameError] = useState('');
 
+  // Log component mounting
   useEffect(() => {
-    // Load projects when the screen is focused
-    const unsubscribe = navigation.addListener('focus', () => {
-      loadProjects();
-    });
+    logger.log('Home Screen mounted');
+    return () => {
+      logger.log('Home Screen unmounted');
+    };
+  }, []);
 
-    // Initial load
-    loadProjects();
-
-    return unsubscribe;
-  }, [navigation]);
-
-  const loadProjects = async () => {
-    try {
-      setLoading(true);
-      const loadedProjects = await getAllProjects();
-      // Sort by most recent first
-      loadedProjects.sort((a, b) => b.updatedAt - a.updatedAt);
-      setProjects(loadedProjects);
-    } catch (error) {
-      console.error('Error loading projects:', error);
-    } finally {
-      setLoading(false);
+  // Handle creating a new project
+  const handleCreateProject = () => {
+    if (!projectName.trim()) {
+      setProjectNameError('Project name is required');
+      return;
     }
-  };
 
-  const formatDate = (timestamp: number): string => {
-    const date = new Date(timestamp);
-    return date.toLocaleDateString();
-  };
-
-  const renderProjectItem = ({ item }: { item: ProjectData }) => {
-    // Calculate area based on room type
-    let areaText = '';
-    if ('width' in item.dimensions && 'length' in item.dimensions) {
-      const area = item.dimensions.width * item.dimensions.length;
-      areaText = `Area: ${area.toFixed(2)} square ${item.unit}`;
-    } else if ('area' in item.dimensions) {
-      areaText = `Area: ${item.dimensions.area.toFixed(2)} square ${item.unit}`;
-    }
+    // Reset error if validation passes
+    setProjectNameError('');
     
-    return (
-      <TouchableOpacity 
-        style={styles.projectCard}
-        onPress={() => navigation.navigate('ProjectDetail', { projectId: item.id })}
-      >
-        <Text style={styles.projectTitle}>{item.name}</Text>
-        <Text style={styles.projectDetail}>
-          Room Type: {item.roomType.charAt(0).toUpperCase() + item.roomType.slice(1)}
-        </Text>
-        {areaText && <Text style={styles.projectDetail}>{areaText}</Text>}
-        <Text style={styles.projectDate}>
-          Last updated: {formatDate(item.updatedAt)}
-        </Text>
-      </TouchableOpacity>
-    );
+    // Close modal
+    setModalVisible(false);
+    
+    // Navigate to measurement screen with project name
+    logger.log(`Navigating to Measurement with project: ${projectName}`);
+    navigation.navigate('Measurement', { projectName });
+    
+    // Reset project name for next time
+    setProjectName('');
+  };
+
+  // Handle opening the modal for new project
+  const handleNewProject = () => {
+    logger.debug('Opening new project modal');
+    setModalVisible(true);
+    setProjectName('');
+    setProjectNameError('');
+  };
+
+  // Handle navigating to existing projects
+  const handleExistingProjects = () => {
+    logger.log('Navigating to Projects list');
+    navigation.navigate('ProjectsList');
+  };
+
+  // Handle showing help information
+  const handleHelp = () => {
+    logger.log('Navigating to Help screen');
+    navigation.navigate('Help');
   };
 
   return (
-    <ScrollView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Tile Cutting Guide</Text>
-        <Text style={styles.subtitle}>Optimize your tile layout and minimize cuts</Text>
-      </View>
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        <StatusBar barStyle="dark-content" />
+        
+        {/* Header */}
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Carrelage Tile Assistant</Text>
+          <Text style={styles.headerSubtitle}>Plan your tile layout with precision</Text>
+        </View>
 
-      <View style={styles.cardContainer}>
-        <TouchableOpacity 
-          style={styles.card}
-          onPress={() => navigation.navigate('Measurement')}
+        {/* Content */}
+        <ScrollView 
+          style={styles.scrollContainer} 
+          contentContainerStyle={styles.contentContainer}
+          bounces={false}
         >
-          <View style={styles.cardContent}>
-            <Text style={styles.cardTitle}>New Project</Text>
+          {/* New Project Card */}
+          <Card style={styles.card}>
+            <Text style={styles.cardTitle}>Start a New Project</Text>
             <Text style={styles.cardDescription}>
-              Start a new tiling project by measuring your room
+              Create a new tiling project with room measurements, tile specifications, and get a precise cutting guide.
             </Text>
-          </View>
-        </TouchableOpacity>
+            <Button 
+              title="New Project" 
+              onPress={handleNewProject} 
+              style={styles.cardButton}
+            />
+          </Card>
 
-        <View style={styles.card}>
-          <View style={styles.cardContent}>
-            <Text style={styles.cardTitle}>Recent Projects</Text>
-            
-            {loading ? (
-              <ActivityIndicator size="small" color="#2196F3" style={styles.loader} />
-            ) : projects.length > 0 ? (
-              <FlatList
-                data={projects.slice(0, 3)} // Show only the 3 most recent projects
-                renderItem={renderProjectItem}
-                keyExtractor={(item) => item.id}
-                scrollEnabled={false}
-              />
-            ) : (
-              <Text style={styles.cardDescription}>
-                No recent projects found
-              </Text>
-            )}
-            
-            {projects.length > 3 && (
-              <TouchableOpacity 
-                style={styles.viewAllButton}
-                onPress={() => navigation.navigate('ProjectsList')}
-              >
-                <Text style={styles.viewAllButtonText}>View All Projects</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        </View>
-
-        <View style={styles.card}>
-          <View style={styles.cardContent}>
-            <Text style={styles.cardTitle}>Help & Tutorials</Text>
+          {/* Existing Projects Card */}
+          <Card style={styles.card}>
+            <Text style={styles.cardTitle}>Your Projects</Text>
             <Text style={styles.cardDescription}>
-              Learn how to use the app and get the best results
+              View and manage your saved tiling projects.
+            </Text>
+            <Button 
+              title="View Projects" 
+              onPress={handleExistingProjects} 
+              style={styles.cardButton}
+              variant="secondary"
+            />
+          </Card>
+
+          {/* Help Card */}
+          <Card style={styles.card}>
+            <Text style={styles.cardTitle}>Need Help?</Text>
+            <Text style={styles.cardDescription}>
+              Access tutorials and get help on how to use the app effectively.
+            </Text>
+            <Button 
+              title="Get Help" 
+              onPress={handleHelp}
+              style={styles.cardButton}
+              variant="outline"
+            />
+          </Card>
+        </ScrollView>
+
+        {/* New Project Modal */}
+        <Modal
+          visible={modalVisible}
+          onDismiss={() => setModalVisible(false)}
+        >
+          <ModalHeader 
+            title="Create New Project" 
+            onClose={() => setModalVisible(false)}
+          />
+          
+          <View style={styles.modalContent}>
+            <Text style={styles.modalText}>
+              Give your project a descriptive name. This will help you identify it later.
             </Text>
             
-            <TouchableOpacity 
-              style={styles.tutorialButton}
-              onPress={() => navigation.navigate('Help')}
-            >
-              <Text style={styles.tutorialButtonText}>View Tutorials</Text>
-            </TouchableOpacity>
+            <TextInput
+              label="Project Name"
+              value={projectName}
+              onChangeText={setProjectName}
+              placeholder="e.g. Kitchen Renovation"
+              error={projectNameError}
+            />
           </View>
-        </View>
+          
+          <View style={styles.modalFooter}>
+            <Button
+              title="Cancel"
+              onPress={() => setModalVisible(false)}
+              variant="outline"
+              style={styles.modalButton}
+            />
+            <Button
+              title="Create"
+              onPress={handleCreateProject}
+              style={[styles.modalButton, styles.createButton]}
+            />
+          </View>
+        </Modal>
       </View>
-    </ScrollView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    width: '100%',
+    height: '100%',
+  },
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+    width: '100%',
+    height: '100%',
+    backgroundColor: theme.colors.background
   },
   header: {
-    padding: 20,
-    backgroundColor: '#2196F3',
-    alignItems: 'center',
+    width: '100%',
+    padding: theme.spacing.lg,
+    backgroundColor: theme.colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.colors.border,
+    alignItems: 'center'
   },
-  title: {
+  headerTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: 'white',
-    marginBottom: 8,
+    color: theme.colors.primary,
+    marginBottom: theme.spacing.xs
   },
-  subtitle: {
+  headerSubtitle: {
     fontSize: 16,
-    color: 'rgba(255, 255, 255, 0.8)',
-    textAlign: 'center',
+    color: theme.colors.text
   },
-  cardContainer: {
-    padding: 16,
+  scrollContainer: {
+    flex: 1,
+    width: '100%'
+  },
+  contentContainer: {
+    padding: theme.spacing.lg
   },
   card: {
-    backgroundColor: 'white',
-    borderRadius: 8,
-    marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  cardContent: {
-    padding: 16,
+    marginBottom: theme.spacing.lg
   },
   cardTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    marginBottom: 8,
-    color: '#333',
+    marginBottom: theme.spacing.sm,
+    color: theme.colors.primary
   },
   cardDescription: {
     fontSize: 14,
-    color: '#666',
-    lineHeight: 20,
+    color: theme.colors.text,
+    marginBottom: theme.spacing.md
   },
-  loader: {
-    marginVertical: 20,
+  cardButton: {
+    alignSelf: 'flex-start'
   },
-  projectCard: {
-    backgroundColor: '#f9f9f9',
-    borderRadius: 4,
-    padding: 12,
-    marginVertical: 8,
-    borderLeftWidth: 4,
-    borderLeftColor: '#2196F3',
+  modalContent: {
+    padding: theme.spacing.lg
   },
-  projectTitle: {
+  modalText: {
     fontSize: 16,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 4,
+    color: theme.colors.text,
+    marginBottom: theme.spacing.lg
   },
-  projectDetail: {
-    fontSize: 14,
-    color: '#666',
-    marginBottom: 2,
+  modalFooter: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    padding: theme.spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.border
   },
-  projectDate: {
-    fontSize: 12,
-    color: '#999',
-    marginTop: 4,
-    textAlign: 'right',
+  modalButton: {
+    marginLeft: theme.spacing.sm,
+    minWidth: 100
   },
-  tutorialButton: {
-    backgroundColor: '#FF9800',
-    padding: 10,
-    borderRadius: 4,
-    alignItems: 'center',
-    marginTop: 12,
-  },
-  tutorialButtonText: {
-    color: 'white',
-    fontWeight: 'bold',
-  },
-  viewAllButton: {
-    padding: 10,
-    borderRadius: 4,
-    alignItems: 'center',
-    marginTop: 12,
-    borderWidth: 1,
-    borderColor: '#2196F3',
-  },
-  viewAllButtonText: {
-    color: '#2196F3',
-    fontWeight: 'bold',
-  },
+  createButton: {
+    minWidth: 100
+  }
 });
 
 export default HomeScreen; 

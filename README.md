@@ -116,9 +116,37 @@ The codebase has been optimized with the following improvements:
 
 1. **Navigation Structure**: Improved navigation with proper type definitions and screen organization
 2. **Component Architecture**: Enhanced component structure with clear separation of concerns
-3. **Testing Framework**: Fixed testing issues with proper mocking of navigation and hooks
+3. **Testing Framework**: 
+   - Comprehensive unit tests for utility functions
+   - Test coverage for calculation utilities (MeasurementUtils, MaterialCalculator, LayoutOptimizer)
+   - Proper mocking of navigation and hooks
 4. **Type Safety**: Improved TypeScript type definitions throughout the codebase
 5. **Code Reusability**: Enhanced reusable components and utility functions
+6. **Error Handling**: Added more robust validation and error handling to calculation functions
+7. **Performance Optimization**: Improved computation in layout algorithms for better responsiveness
+
+## Testing
+
+The project uses Jest for testing. All utility functions have comprehensive unit tests to ensure accurate calculations.
+
+To run the tests:
+
+```bash
+npm test
+```
+
+To run tests with coverage report:
+
+```bash
+npm test -- --coverage
+```
+
+The testing framework focuses on:
+
+1. **Utility Functions**: Testing core calculation utilities
+2. **Component Rendering**: Ensuring components render correctly
+3. **Navigation Flow**: Validating navigation between screens
+4. **Business Logic**: Verifying that business logic functions correctly
 
 ## Implementation Summary
 

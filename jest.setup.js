@@ -1,0 +1,78 @@
+// Mock AsyncStorage
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  setItem: jest.fn(() => Promise.resolve()),
+  getItem: jest.fn(() => Promise.resolve(null)),
+  removeItem: jest.fn(() => Promise.resolve()),
+  clear: jest.fn(() => Promise.resolve()),
+  getAllKeys: jest.fn(() => Promise.resolve([])),
+  multiGet: jest.fn(() => Promise.resolve([])),
+  multiSet: jest.fn(() => Promise.resolve()),
+  multiRemove: jest.fn(() => Promise.resolve()),
+}));
+
+// Mock react-native-fs
+jest.mock('react-native-fs', () => ({
+  mkdir: jest.fn(),
+  moveFile: jest.fn(),
+  copyFile: jest.fn(),
+  pathForBundle: jest.fn(),
+  pathForGroup: jest.fn(),
+  getFSInfo: jest.fn(),
+  getAllExternalFilesDirs: jest.fn(),
+  unlink: jest.fn(),
+  exists: jest.fn(),
+  stopDownload: jest.fn(),
+  resumeDownload: jest.fn(),
+  isResumable: jest.fn(),
+  startDownload: jest.fn(),
+  downloadFile: jest.fn(),
+  uploadFiles: jest.fn(),
+  readFile: jest.fn(),
+  readFileAssets: jest.fn(),
+  readFileRes: jest.fn(),
+  readDir: jest.fn(),
+  readDirAssets: jest.fn(),
+  readDirRes: jest.fn(),
+  setReadable: jest.fn(),
+  stat: jest.fn(),
+  writeFile: jest.fn(),
+  appendFile: jest.fn(),
+  write: jest.fn(),
+  downloadAll: jest.fn(),
+  MainBundlePath: '/main/bundle/path',
+  CachesDirectoryPath: '/caches/directory/path',
+  DocumentDirectoryPath: '/documents/directory/path',
+  ExternalDirectoryPath: '/external/directory/path',
+  ExternalStorageDirectoryPath: '/external/storage/directory/path',
+  TemporaryDirectoryPath: '/temporary/directory/path',
+  LibraryDirectoryPath: '/library/directory/path',
+  PicturesDirectoryPath: '/pictures/directory/path',
+}));
+
+// Mock react-native-camera
+jest.mock('react-native-camera', () => ({
+  RNCamera: {
+    Constants: {
+      Type: {
+        back: 'back',
+        front: 'front',
+      },
+      FlashMode: {
+        on: 'on',
+        off: 'off',
+        auto: 'auto',
+        torch: 'torch',
+      },
+      AutoFocus: {
+        on: 'on',
+        off: 'off',
+      },
+    },
+  },
+}));
+
+// Mock Platform
+jest.mock('react-native/Libraries/Utilities/Platform', () => ({
+  OS: 'android',
+  select: jest.fn(obj => obj.android || obj.default),
+})); 

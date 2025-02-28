@@ -107,6 +107,51 @@ To run specific tests:
 npm test -- -t "test name pattern"
 ```
 
+To generate a coverage report:
+
+```bash
+npm test -- --coverage
+```
+
+#### Testing Coverage
+
+The testing suite covers the following areas:
+
+1. **Utility Functions**: 
+   - MeasurementUtils: Room area/perimeter calculations, unit conversions, basic layout math
+   - MaterialCalculator: Material estimation for different patterns and room types
+   - LayoutOptimizer: Tile layout algorithms for different patterns and room shapes
+
+2. **Component Testing**:
+   - Basic rendering tests for UI components
+   - Interaction tests for forms and inputs
+   - State handling in complex components
+
+3. **Integration Testing**:
+   - Navigation flows
+   - Data persistence
+   - End-to-end feature tests
+
+#### Writing Tests
+
+When writing new tests, follow these guidelines:
+
+1. **Test Structure**:
+   - Group related tests using `describe` blocks
+   - Write clear test descriptions that explain what's being tested
+   - Use `beforeEach` for common setup
+   - Create helper functions for repeated test operations
+
+2. **Testing Utilities**:
+   - Test edge cases (zero values, negative inputs, etc.)
+   - Verify calculation accuracy with known results
+   - Test all code paths including error handling
+
+3. **Testing Components**:
+   - Test both rendering and behavior
+   - Mock dependencies and external services
+   - Simulate user interactions
+
 #### Testing Components with Navigation
 
 When testing components that use navigation, follow these best practices:
@@ -139,6 +184,30 @@ When testing components that use navigation, follow these best practices:
    fireEvent.press(getByText('Button Text'));
    expect(mockNavigation.navigate).toHaveBeenCalledWith('TargetScreen');
    ```
+
+#### Testing Utility Functions
+
+For utility functions, focus on:
+
+1. **Input Validation**: Test how functions handle invalid or edge-case inputs
+2. **Calculation Accuracy**: Verify calculations with pre-computed expected values
+3. **Performance**: For complex algorithms, add basic performance tests
+
+Example for testing calculation utilities:
+
+```typescript
+import { calculateRectangularArea } from '../utils/calculations/MeasurementUtils';
+
+describe('MeasurementUtils', () => {
+  describe('calculateRectangularArea', () => {
+    it('should calculate the area of a rectangular room correctly', () => {
+      expect(calculateRectangularArea(5, 10)).toBe(50);
+      expect(calculateRectangularArea(3.5, 7.25)).toBeCloseTo(25.375);
+      expect(calculateRectangularArea(0, 10)).toBe(0); // Edge case
+    });
+  });
+});
+```
 
 ### Debugging
 

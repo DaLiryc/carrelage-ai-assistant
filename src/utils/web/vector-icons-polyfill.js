@@ -1,74 +1,124 @@
 /**
- * Web polyfill for react-native-vector-icons
+ * Web polyfill for react-native-vector-icons and @expo/vector-icons
  * This provides a simple implementation for vector icons on web
  */
 import React from 'react';
-import { Text } from 'react-native';
+import { Text, StyleSheet } from 'react-native';
 
-// Create a basic icon component that renders a span with the icon name
+// Define common glyphs for MaterialCommunityIcons as a fallback
+const materialCommunityIconsGlyphs = {
+  'wifi-off': '󰤮',
+  'alert-circle': '󰀦',
+  'camera-off': '󰃿',
+  'check-circle': '󰄬',
+  'close-circle': '󰅖',
+  'information': '󰋽',
+  'menu': '󰍜',
+  'reload': '󰑐',
+  'home': '󰋜',
+  'account': '󰀄',
+  'settings': '󰒓',
+  'plus': '󰐕',
+  'minus': '󰍴',
+  'delete': '󰆴',
+  'pencil': '󰏫',
+  'magnify': '󰍎',
+  'arrow-left': '󰁍',
+  'arrow-right': '󰁔',
+};
+
+// Create a basic icon component that renders the icon name or a fallback character
 const createIconSet = (glyphMap, fontFamily) => {
+  const resolvedGlyphMap = glyphMap || materialCommunityIconsGlyphs;
+  
   const Icon = ({ name, size, color, style, ...props }) => {
+    // Use the glyph from the map or the name itself as fallback
+    const glyph = resolvedGlyphMap[name] || name;
+    
     return (
       <Text
         selectable={false}
         style={[
           {
-            fontFamily,
+            fontFamily: fontFamily || 'monospace',
             fontSize: size,
             color,
-            // Use a fallback character if the icon is not found
-            // In a real implementation, you would use the actual icon font
+            textAlign: 'center',
           },
           style,
         ]}
         {...props}
       >
-        {name}
+        {glyph}
       </Text>
     );
   };
 
   Icon.defaultProps = {
-    size: 12,
+    size: 24,
     color: 'black',
   };
 
-  Icon.Button = ({ children, name, color, size, style, ...props }) => {
+  Icon.Button = ({ children, name, color, size, style, onPress, ...props }) => {
+    const glyph = resolvedGlyphMap[name] || name;
+    
     return (
       <Text
+        onPress={onPress}
         style={[
+          styles.button,
           {
-            fontFamily,
             fontSize: size,
             color,
-            padding: 10,
-            backgroundColor: '#eee',
-            borderRadius: 5,
           },
           style,
         ]}
         {...props}
       >
-        {name} {children}
+        {glyph} {children}
       </Text>
     );
   };
 
   Icon.Button.defaultProps = {
-    size: 12,
-    color: 'black',
+    size: 20,
+    color: 'white',
   };
+
+  // Add glyphMap to Icon for compatibility
+  Icon.glyphMap = resolvedGlyphMap;
 
   return Icon;
 };
 
+const styles = StyleSheet.create({
+  button: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#007AFF',
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 4,
+    fontFamily: 'monospace',
+  },
+});
+
 // Export the createIconSet function
 export default createIconSet;
 
-// Create mock implementations for common icon sets
-export const MaterialIcons = createIconSet({}, 'Material Icons');
-export const MaterialCommunityIcons = createIconSet({}, 'Material Community Icons');
-export const Ionicons = createIconSet({}, 'Ionicons');
-export const FontAwesome = createIconSet({}, 'FontAwesome');
-export const FontAwesome5 = createIconSet({}, 'FontAwesome5');
-export const Feather = createIconSet({}, 'Feather'); 
+// Create implementations for common icon sets
+export const MaterialCommunityIcons = createIconSet(materialCommunityIconsGlyphs, 'Material Community Icons');
+export const MaterialIcons = createIconSet(null, 'Material Icons');
+export const Ionicons = createIconSet(null, 'Ionicons');
+export const FontAwesome = createIconSet(null, 'FontAwesome');
+export const FontAwesome5 = createIconSet(null, 'FontAwesome5');
+export const Feather = createIconSet(null, 'Feather');
+export const AntDesign = createIconSet(null, 'AntDesign');
+export const Entypo = createIconSet(null, 'Entypo');
+export const EvilIcons = createIconSet(null, 'EvilIcons');
+export const FontAwesome6 = createIconSet(null, 'FontAwesome6');
+export const Foundation = createIconSet(null, 'Foundation');
+export const Fontisto = createIconSet(null, 'Fontisto');
+export const Octicons = createIconSet(null, 'Octicons');
+export const SimpleLineIcons = createIconSet(null, 'SimpleLineIcons');
+export const Zocial = createIconSet(null, 'Zocial'); 

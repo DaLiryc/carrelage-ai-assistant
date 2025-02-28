@@ -41,6 +41,22 @@ export interface OptimizationOptions {
 }
 
 /**
+ * Memoization cache for expensive calculations
+ */
+const memoizationCache = {
+  isPointInPolygon: new Map<string, boolean>(),
+  isEdgeInPolygon: new Map<string, boolean>(),
+};
+
+/**
+ * Clear the memoization cache
+ */
+export function clearLayoutOptimizerCache(): void {
+  memoizationCache.isPointInPolygon.clear();
+  memoizationCache.isEdgeInPolygon.clear();
+}
+
+/**
  * Calculate the optimal tile layout for a project
  * @param project The project data
  * @param options Optimization options
@@ -701,39 +717,61 @@ function calculateIrregularHerringboneLayout(
 
 /**
  * Check if a point is inside a polygon using the ray casting algorithm
+ * @param x X coordinate of the point
+ * @param y Y coordinate of the point
+ * @param polygon Array of points defining the polygon vertices
+ * @returns True if the point is inside the polygon, false otherwise
  */
 function isPointInPolygon(x: number, y: number, polygon: { x: number; y: number }[]): boolean {
+  // Generate a cache key
+  const cacheKey = `${x},${y},${polygon.map(p => `${p.x},${p.y}`).join('|')}`;
+  
+  // Check if the result is already in the cache
+  if (memoizationCache.isPointInPolygon.has(cacheKey)) {
+    return memoizationCache.isPointInPolygon.get(cacheKey)!;
+  }
+  
   let inside = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-    const xi = polygon[i].x, yi = polygon[i].y;
-    const xj = polygon[j].x, yj = polygon[j].y;
-    
-    const intersect = ((yi > y) !== (yj > y))
-        && (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+    const intersect = ((polygon[i].y > y) !== (polygon[j].y > y))
+      && (x < (polygon[j].x - polygon[i].x) * (y - polygon[i].y) / (polygon[j].y - polygon[i].y) + polygon[i].x);
     if (intersect) inside = !inside;
   }
+  
+  // Cache the result
+  memoizationCache.isPointInPolygon.set(cacheKey, inside);
   return inside;
 }
 
 /**
- * Check if an edge is completely inside a polygon
+ * Check if an edge is entirely within a polygon
+ * @param start Start point of the edge
+ * @param end End point of the edge
+ * @param polygon Array of points defining the polygon vertices
+ * @returns True if the edge is entirely within the polygon, false otherwise
  */
 function isEdgeInPolygon(
   start: { x: number; y: number },
   end: { x: number; y: number },
   polygon: { x: number; y: number }[]
 ): boolean {
-  // Check multiple points along the edge
-  const steps = 10;
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const x = start.x + t * (end.x - start.x);
-    const y = start.y + t * (end.y - start.y);
-    
-    if (!isPointInPolygon(x, y, polygon)) {
-      return false;
-    }
+  // Generate a cache key
+  const cacheKey = `${start.x},${start.y},${end.x},${end.y},${polygon.map(p => `${p.x},${p.y}`).join('|')}`;
+  
+  // Check if the result is already in the cache
+  if (memoizationCache.isEdgeInPolygon.has(cacheKey)) {
+    return memoizationCache.isEdgeInPolygon.get(cacheKey)!;
   }
   
-  return true;
+  // Check if both endpoints are inside the polygon
+  const startInside = isPointInPolygon(start.x, start.y, polygon);
+  const endInside = isPointInPolygon(end.x, end.y, polygon);
+  
+  // Edge is considered inside if both endpoints are inside
+  // This is a simplification - more accurate would check for intersections with polygon edges
+  const result = startInside && endInside;
+  
+  // Cache the result
+  memoizationCache.isEdgeInPolygon.set(cacheKey, result);
+  return result;
 } 

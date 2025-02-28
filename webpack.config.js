@@ -3,12 +3,13 @@ const webpack = require('webpack');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 
 module.exports = {
-  entry: './index.web.js',
+  entry: ['./src/utils/web/font-loader.js', './index.web.js'],
   output: {
     path: path.resolve(__dirname, 'dist'),
     filename: 'bundle.web.js',
     publicPath: '/',
   },
+  devtool: 'eval-source-map',
   module: {
     rules: [
       {
@@ -23,6 +24,12 @@ module.exports = {
         },
       },
       {
+        test: /\.js$/,
+        enforce: 'pre',
+        use: ['source-map-loader'],
+        include: /node_modules\/@react-navigation/,
+      },
+      {
         test: /\.(png|jpe?g|gif|svg)$/i,
         use: [
           {
@@ -34,15 +41,28 @@ module.exports = {
           },
         ],
       },
+      {
+        test: /\.(woff|woff2|eot|ttf|otf)$/i,
+        use: [
+          {
+            loader: 'file-loader',
+            options: {
+              name: '[name].[ext]',
+              outputPath: 'fonts/',
+            },
+          },
+        ],
+      },
     ],
   },
   resolve: {
     extensions: ['.web.js', '.js', '.web.tsx', '.tsx', '.web.ts', '.ts', '.json'],
     alias: {
       'react-native$': 'react-native-web',
-      // Add aliases for native modules that need web replacements
       'react-native-fs': path.resolve(__dirname, 'src/utils/web/fs-polyfill.js'),
       'react-native-camera': path.resolve(__dirname, 'src/utils/web/camera-polyfill.js'),
+      '@react-native-async-storage/async-storage': path.resolve(__dirname, 'src/utils/web/async-storage-polyfill.js'),
+      '@expo/vector-icons': 'react-native-vector-icons',
       'react-native-vector-icons/lib/create-icon-set': path.resolve(__dirname, 'src/utils/web/vector-icons-polyfill.js'),
       'react-native-vector-icons/MaterialCommunityIcons': path.resolve(__dirname, 'src/utils/web/vector-icons-polyfill.js'),
       'react-native-vector-icons/MaterialIcons': path.resolve(__dirname, 'src/utils/web/vector-icons-polyfill.js'),
@@ -62,6 +82,9 @@ module.exports = {
       filename: 'index.html',
       inject: false,
     }),
+    new webpack.SourceMapDevToolPlugin({
+      exclude: [/node_modules/],
+    }),
   ],
   devServer: {
     static: {
@@ -71,5 +94,11 @@ module.exports = {
     port: 9000,
     historyApiFallback: true,
     hot: true,
+    client: {
+      overlay: {
+        warnings: false,
+        errors: true
+      }
+    },
   },
 }; 
