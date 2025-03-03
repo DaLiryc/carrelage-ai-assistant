@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { AppRegistry, Platform } from 'react-native';
-import SimpleDiagnosticApp from './SimpleDiagnosticApp';
+import SimpleApp from './SimpleApp';
 import './src/utils/web/font-loader';
 import { logDebug } from './src/components/shared/SimpleDebug';
 
@@ -24,12 +24,10 @@ if (typeof window !== 'undefined') {
 }
 
 // Register the app component
-AppRegistry.registerComponent('App', () => props => (
-  <SimpleDiagnosticApp {...props} isDebugMode={false} />
-));
+AppRegistry.registerComponent('App', () => SimpleApp);
 
 // Check if we're running in a web environment
 if (Platform.OS === 'web') {
   const rootTag = document.getElementById('root') || document.getElementById('app-root');
   AppRegistry.runApplication('App', { rootTag });
-} 
+}

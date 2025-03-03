@@ -35,6 +35,10 @@ module.exports = (env = {}) => {
           enforce: 'pre',
           use: ['source-map-loader'],
           include: /node_modules\/@react-navigation/,
+          // Add this to handle source-map-loader errors
+          resolve: {
+            fullySpecified: false
+          }
         },
         {
           test: /\.(png|jpe?g|gif|svg)$/i,
@@ -110,4 +114,4 @@ module.exports = (env = {}) => {
       },
     },
   };
-}; 
+};

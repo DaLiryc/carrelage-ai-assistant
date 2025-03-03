@@ -220,17 +220,19 @@ const AppContent = () => {
       
       // Track navigation for debug panel
       if (state?.routes?.[state.index]?.name) {
-        trackNavigation(state.routes[state.index].name, 'NAVIGATE');
+        // Commented out until trackNavigation is properly defined
+        // trackNavigation(state.routes[state.index].name, 'NAVIGATE');
+        logEvent(`Navigated to: ${state.routes[state.index].name}`);
       }
     } catch (error) {
-      logError(`Failed to save navigation state: ${error.message}`);
+      logEvent(`Failed to save navigation state: ${error.message}`);
     }
   };
 
   // Handle navigation errors
   const onNavigationError = (error) => {
     logEvent(`Navigation error: ${error.message}`);
-    logError(`Navigation error: ${error.message}`);
+    console.error(`Navigation error: ${error.message}`);
   };
 
   if (!isReady) {
@@ -361,14 +363,9 @@ const AppContent = () => {
             />
           </Stack.Navigator>
         </SafeAreaView>
-        <SimpleDebugPanel />
+        {/* <SimpleDebugPanel /> */}
       </NavigationContainer>
-      {Platform.OS === 'web' && (
-        <View style={styles.webDebugContainer} id="debug-log-container">
-          <Text style={styles.webDebugTitle}>App Event Log:</Text>
-          <View id="debug-log" style={styles.webDebugLog}></View>
-        </View>
-      )}
+      {/* Debug log container disabled for now */}
     </PaperProvider>
   );
 };
@@ -385,9 +382,7 @@ const App = () => {
 
   return (
     <AppErrorBoundary>
-      <SafeRender componentName="App">
-        <AppContent />
-      </SafeRender>
+      <AppContent />
     </AppErrorBoundary>
   );
 };
@@ -481,4 +476,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default App; 
+export default App;

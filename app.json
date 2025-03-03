@@ -1,4 +1,37 @@
 {
+  "expo": {
+    "name": "CarrelageAIAssistant",
+    "slug": "carrelage-ai-assistant",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.svg",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.svg",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.carrelageaiassistant"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.svg",
+        "backgroundColor": "#ffffff"
+      },
+      "package": "com.carrelageaiassistant"
+    },
+    "web": {
+      "favicon": "./assets/favicon.svg"
+    },
+    "plugins": [
+      "expo-camera"
+    ]
+  },
   "name": "CarrelageAIAssistant",
   "displayName": "Carrelage AI Assistant"
-} 
+}
