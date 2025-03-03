@@ -9,7 +9,8 @@ import {
   Alert,
   Platform,
   ViewStyle,
-  TextStyle
+  TextStyle,
+  ActivityIndicator
 } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/types';
@@ -20,6 +21,7 @@ import Modal from '../components/shared/Modal';
 import ModalHeader from '../components/shared/ModalHeader';
 import { useLogger } from '../utils/Logger';
 import theme from '../utils/theme';
+import { createProject } from '../utils/ProjectService';
 
 type HomeScreenProps = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'Home'>;
@@ -34,6 +36,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const [modalVisible, setModalVisible] = useState(false);
   const [projectName, setProjectName] = useState('');
   const [projectNameError, setProjectNameError] = useState('');
+  const [isCreating, setIsCreating] = useState(false);
 
   // Log component mounting
   useEffect(() => {
@@ -44,7 +47,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   }, []);
 
   // Handle creating a new project
-  const handleCreateProject = () => {
+  const handleCreateProject = async () => {
     if (!projectName.trim()) {
       setProjectNameError('Project name is required');
       return;
@@ -53,15 +56,28 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     // Reset error if validation passes
     setProjectNameError('');
     
-    // Close modal
-    setModalVisible(false);
-    
-    // Navigate to measurement screen with project name
-    logger.log(`Navigating to Measurement with project: ${projectName}`);
-    navigation.navigate('Measurement', { projectName });
-    
-    // Reset project name for next time
-    setProjectName('');
+    try {
+      // Show loading indicator
+      setIsCreating(true);
+      
+      // Create a new project
+      const project = await createProject(projectName.trim());
+      
+      // Close modal
+      setModalVisible(false);
+      
+      // Navigate to measurement screen with project ID
+      logger.log(`Created project: ${project.name} (${project.id})`);
+      navigation.navigate('Measurement', { projectId: project.id });
+      
+      // Reset project name for next time
+      setProjectName('');
+    } catch (error) {
+      logger.error(`Error creating project: ${error.message}`);
+      Alert.alert('Error', 'Failed to create project. Please try again.');
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   // Handle opening the modal for new project
@@ -173,12 +189,19 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
               onPress={() => setModalVisible(false)}
               variant="outline"
               style={styles.modalButton}
+              disabled={isCreating}
             />
-            <Button
-              title="Create"
-              onPress={handleCreateProject}
-              style={[styles.modalButton, styles.createButton]}
-            />
+            {isCreating ? (
+              <View style={[styles.modalButton, styles.createButton, styles.loadingContainer]}>
+                <ActivityIndicator size="small" color={theme.colors.primary} />
+              </View>
+            ) : (
+              <Button
+                title="Create"
+                onPress={handleCreateProject}
+                style={[styles.modalButton, styles.createButton]}
+              />
+            )}
           </View>
         </Modal>
       </View>
@@ -261,7 +284,12 @@ const styles = StyleSheet.create({
   },
   createButton: {
     minWidth: 100
+  },
+  loadingContainer: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'transparent'
   }
 });
 
-export default HomeScreen; 
+export default HomeScreen;
