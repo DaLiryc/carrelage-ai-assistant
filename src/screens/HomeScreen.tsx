@@ -3,16 +3,12 @@ import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
-  StatusBar,
   ScrollView,
   Alert,
   Platform,
-  ViewStyle,
-  TextStyle,
   ActivityIndicator
 } from 'react-native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { RootStackParamList } from '../navigation/types';
 import Button from '../components/shared/Button';
 import Card from '../components/shared/Card';
@@ -21,10 +17,11 @@ import Modal from '../components/shared/Modal';
 import ModalHeader from '../components/shared/ModalHeader';
 import { useLogger } from '../utils/Logger';
 import theme from '../utils/theme';
-import { createProject } from '../utils/ProjectService';
+import { createProject, removeProject } from '../utils/ProjectService';
+import { useAuth } from '../contexts/AuthContext';
 
 type HomeScreenProps = {
-  navigation: NativeStackNavigationProp<RootStackParamList, 'Home'>;
+  navigation: any; // Simplified for now
 };
 
 /**
@@ -33,6 +30,7 @@ type HomeScreenProps = {
  */
 const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const logger = useLogger('HomeScreen');
+  const { user, logout } = useAuth();
   const [modalVisible, setModalVisible] = useState(false);
   const [projectName, setProjectName] = useState('');
   const [projectNameError, setProjectNameError] = useState('');
@@ -41,6 +39,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   // Log component mounting
   useEffect(() => {
     logger.log('Home Screen mounted');
+    logger.log('Current user:', user ? `${user.displayName || 'Unnamed'} (${user.uid})` : 'No user');
     return () => {
       logger.log('Home Screen unmounted');
     };
@@ -72,7 +71,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       
       // Reset project name for next time
       setProjectName('');
-    } catch (error) {
+    } catch (error: any) {
       logger.error(`Error creating project: ${error.message}`);
       Alert.alert('Error', 'Failed to create project. Please try again.');
     } finally {
@@ -100,15 +99,35 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     navigation.navigate('Help');
   };
 
+  // Handle logout
+  const handleLogout = async () => {
+    try {
+      logger.log('Logging out user');
+      await logout();
+      logger.log('User logged out successfully');
+    } catch (error: any) {
+      logger.error(`Error logging out: ${error.message}`);
+      Alert.alert('Error', 'Failed to log out. Please try again.');
+    }
+  };
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
-        <StatusBar barStyle="dark-content" />
-        
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Carrelage Tile Assistant</Text>
-          <Text style={styles.headerSubtitle}>Plan your tile layout with precision</Text>
+          <Text style={styles.headerSubtitle}>
+            {user?.isAnonymous 
+              ? 'Welcome, Guest User' 
+              : `Welcome, ${user?.displayName || user?.email || 'User'}`}
+          </Text>
+          <Button 
+            title="Log Out" 
+            onPress={handleLogout} 
+            variant="outline"
+            style={styles.logoutButton}
+          />
         </View>
 
         {/* Content */}
@@ -237,7 +256,11 @@ const styles = StyleSheet.create({
   },
   headerSubtitle: {
     fontSize: 16,
-    color: theme.colors.text
+    color: theme.colors.text,
+    marginBottom: theme.spacing.md
+  },
+  logoutButton: {
+    width: 120,
   },
   scrollContainer: {
     flex: 1,
@@ -252,12 +275,12 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    marginBottom: theme.spacing.sm,
-    color: theme.colors.primary
+    color: theme.colors.text,
+    marginBottom: theme.spacing.sm
   },
   cardDescription: {
     fontSize: 14,
-    color: theme.colors.text,
+    color: theme.colors.textSecondary,
     marginBottom: theme.spacing.md
   },
   cardButton: {
@@ -267,28 +290,31 @@ const styles = StyleSheet.create({
     padding: theme.spacing.lg
   },
   modalText: {
-    fontSize: 16,
-    color: theme.colors.text,
+    fontSize: 14,
+    color: theme.colors.textSecondary,
     marginBottom: theme.spacing.lg
   },
   modalFooter: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    padding: theme.spacing.md,
+    justifyContent: 'space-between',
+    padding: theme.spacing.lg,
     borderTopWidth: 1,
     borderTopColor: theme.colors.border
   },
   modalButton: {
-    marginLeft: theme.spacing.sm,
-    minWidth: 100
+    flex: 1,
+    marginHorizontal: theme.spacing.xs
   },
   createButton: {
-    minWidth: 100
+    marginLeft: theme.spacing.sm
   },
   loadingContainer: {
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'transparent'
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: 4
   }
 });
 

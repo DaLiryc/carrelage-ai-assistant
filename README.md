@@ -255,3 +255,110 @@ BUILD_NUMBER=10
 ## License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
+
+## Environment Variables Setup
+
+This application uses environment variables for configuration. Follow these steps to set up your environment:
+
+### 1. Create a `.env` file
+
+Create a `.env` file in the root of your project with the following variables:
+
+```
+# Firebase Configuration
+FIREBASE_API_KEY=YOUR_API_KEY
+FIREBASE_AUTH_DOMAIN=YOUR_AUTH_DOMAIN
+FIREBASE_PROJECT_ID=YOUR_PROJECT_ID
+FIREBASE_STORAGE_BUCKET=YOUR_STORAGE_BUCKET
+FIREBASE_MESSAGING_SENDER_ID=YOUR_MESSAGING_SENDER_ID
+FIREBASE_APP_ID=YOUR_APP_ID
+FIREBASE_MEASUREMENT_ID=YOUR_MEASUREMENT_ID
+
+# App Configuration
+ENVIRONMENT=development
+VERSION=1.0.0
+BUILD_NUMBER=10
+```
+
+Replace the placeholder values with your actual Firebase configuration.
+
+### 2. Web Environment Variables
+
+For the web version of the app, we use `dotenv-webpack` to load environment variables. The webpack configuration has been updated to use this plugin.
+
+### 3. Native Environment Variables
+
+For the native (iOS/Android) versions of the app, environment variables are handled differently:
+
+- **iOS**: Environment variables are set in the Info.plist file
+- **Android**: Environment variables are set in the build.gradle file
+
+## Development
+
+### Running the App
+
+- **Web**: `npm run web`
+- **iOS**: `npm run ios`
+- **Android**: `npm run android`
+
+### Firebase Configuration
+
+The app uses Firebase for authentication, database, and storage. The Firebase configuration is loaded from environment variables in both web and native environments.
+
+In development mode, you can use the MockAuthProvider for testing without a Firebase connection.
+
+## Troubleshooting
+
+### Environment Variables Not Loading
+
+If environment variables are not loading correctly:
+
+1. Make sure your `.env` file is in the root directory
+2. Check that the webpack configuration includes the dotenv-webpack plugin
+3. Restart the development server
+
+### Firebase Connection Issues
+
+If you're having issues connecting to Firebase:
+
+1. Verify your Firebase configuration values
+2. Check that you have the correct Firebase SDK versions installed
+3. Make sure your Firebase project has the necessary services enabled
+
+## Firebase Authentication Setup
+
+If you encounter the error `auth/configuration-not-found` when trying to sign in anonymously or create a user, follow these steps:
+
+1. Go to the [Firebase Console](https://console.firebase.google.com/)
+2. Select your project: `tile-cutting-ai-assistant`
+3. In the left sidebar, click on **Authentication**
+4. Click on the **Sign-in method** tab
+5. Enable the authentication methods you want to use:
+   - For anonymous login: Enable the **Anonymous** sign-in method
+   - For email/password: Enable the **Email/Password** sign-in method
+6. Click **Save**
+
+## Environment Configuration
+
+Make sure your `.env` file has the correct Firebase configuration:
+
+```
+# Firebase Configuration
+FIREBASE_API_KEY=AIzaSyBcKMdM7IKNstwgwjCKVPG6OW-ZsEVg5xs
+FIREBASE_AUTH_DOMAIN=tile-cutting-ai-assistant.firebaseapp.com
+FIREBASE_PROJECT_ID=tile-cutting-ai-assistant
+FIREBASE_STORAGE_BUCKET=tile-cutting-ai-assistant.appspot.com
+FIREBASE_MESSAGING_SENDER_ID=232493741818
+FIREBASE_APP_ID=1:232493741818:web:f348387a1f6c73972e7b43
+FIREBASE_MEASUREMENT_ID=G-PTKR8WR7X2
+```
+
+## Troubleshooting
+
+If you still encounter issues:
+
+1. Check the Firebase console for any error messages or warnings
+2. Make sure you have the correct Firebase project selected
+3. Verify that your app's package name/bundle ID matches what's registered in Firebase
+4. Try clearing the app's data and cache, then restart the app
+5. Check the Firebase Authentication documentation for more information: [Firebase Authentication](https://firebase.google.com/docs/auth)

@@ -1,98 +1,236 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Carrelage AI Assistant</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="description" content="Tile Cutting Guide App - Plan your tile layout with precision" />
+  <title>Tile Cutting Guide</title>
   <style>
-    html, body, #root {
-      height: 100%;
+    body {
       margin: 0;
       padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen,
+        Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
-    #error-display {
+    
+    #root {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    
+    /* Debug Console Styles */
+    #debug-console {
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
-      background: rgba(255, 0, 0, 0.8);
+      max-height: 200px;
+      background-color: rgba(0, 0, 0, 0.8);
       color: white;
-      padding: 10px;
       font-family: monospace;
-      max-height: 50%;
-      overflow: auto;
+      font-size: 12px;
+      overflow-y: auto;
       z-index: 9999;
       display: none;
+    }
+    
+    #debug-console.visible {
+      display: block;
+    }
+    
+    #debug-console-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 8px;
+      background-color: #333;
+      border-bottom: 1px solid #555;
+    }
+    
+    #debug-console-title {
+      font-weight: bold;
+    }
+    
+    #debug-console-buttons {
+      display: flex;
+    }
+    
+    .debug-console-button {
+      margin-left: 8px;
+      padding: 2px 6px;
+      background-color: #555;
+      border: none;
+      border-radius: 3px;
+      color: white;
+      cursor: pointer;
+    }
+    
+    #debug-console-clear {
+      background-color: #f44336;
+    }
+    
+    #debug-console-logs {
+      padding: 8px;
+    }
+    
+    .debug-log {
+      margin-bottom: 4px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #444;
+    }
+    
+    .debug-log-time {
+      color: #aaa;
+      margin-right: 8px;
+    }
+    
+    .debug-log-type-error {
+      color: #f44336;
+    }
+    
+    .debug-log-type-warn {
+      color: #ff9800;
+    }
+    
+    .debug-log-type-info {
+      color: #2196f3;
+    }
+    
+    .debug-log-type-debug {
+      color: #4caf50;
     }
   </style>
 </head>
 <body>
+  <noscript>You need to enable JavaScript to run this app.</noscript>
   <div id="root"></div>
-  <div id="error-display"></div>
-  <script>
-    // Error handling to catch and display any errors
-    window.onerror = function(message, source, lineno, colno, error) {
-      const errorDisplay = document.getElementById('error-display');
-      errorDisplay.style.display = 'block';
-      errorDisplay.innerHTML += `<p><strong>Error:</strong> ${message}<br>
-                                <strong>Source:</strong> ${source}:${lineno}:${colno}</p>`;
-      console.error('Caught error:', error);
-      return true;
-    };
-    
-    // Capture unhandled promise rejections
-    window.addEventListener('unhandledrejection', function(event) {
-      const errorDisplay = document.getElementById('error-display');
-      errorDisplay.style.display = 'block';
-      errorDisplay.innerHTML += `<p><strong>Unhandled Promise Rejection:</strong> ${event.reason}</p>`;
-      console.error('Unhandled rejection:', event.reason);
-    });
-    
-    // Monitor React errors through console.error
-    const originalConsoleError = console.error;
-    console.error = function(...args) {
-      originalConsoleError.apply(console, args);
-      
-      // Convert args to string for display
-      const errorMsg = args.map(arg => 
-        typeof arg === 'string' ? arg : 
-        (arg instanceof Error ? arg.stack || arg.message : 
-        JSON.stringify(arg, null, 2))
-      ).join(' ');
-      
-      const errorDisplay = document.getElementById('error-display');
-      errorDisplay.style.display = 'block';
-      errorDisplay.innerHTML += `<p><strong>Console Error:</strong> ${errorMsg}</p>`;
-    };
-    
-    // Check if the root element is being populated
-    setTimeout(function() {
-      const root = document.getElementById('root');
-      if (root && root.children.length === 0) {
-        const errorDisplay = document.getElementById('error-display');
-        errorDisplay.style.display = 'block';
-        errorDisplay.innerHTML += '<p><strong>Warning:</strong> App did not render anything to the root element after 5 seconds.</p>';
-      }
-    }, 5000);
-    
-    // Check if the app unmounts unexpectedly
-    const checkAppMounted = setInterval(function() {
-      const root = document.getElementById('root');
-      if (root && root.children.length > 0) {
-        clearInterval(checkAppMounted);
-        
-        // Start monitoring for unexpected unmounting
-        const unmountChecker = setInterval(function() {
-          if (root.children.length === 0) {
-            clearInterval(unmountChecker);
-            const errorDisplay = document.getElementById('error-display');
-            errorDisplay.style.display = 'block';
-            errorDisplay.innerHTML += '<p><strong>Critical Error:</strong> App was mounted but then unmounted unexpectedly.</p>';
-          }
-        }, 500);
-      }
-    }, 1000);
-  </script>
+  
+  <!-- Debug Console -->
+  <div id="debug-console">
+    <div id="debug-console-header">
+      <div id="debug-console-title">Debug Console</div>
+      <div id="debug-console-buttons">
+        <button id="debug-console-toggle-auto-scroll" class="debug-console-button">Auto-scroll: ON</button>
+        <button id="debug-console-clear" class="debug-console-button">Clear</button>
+      </div>
+    </div>
+    <div id="debug-console-logs"></div>
+  </div>
+  
   <script src="/bundle.web.js"></script>
+  <script>
+    // Debug Console Script
+    (function() {
+      const debugConsole = document.getElementById('debug-console');
+      const debugConsoleLogs = document.getElementById('debug-console-logs');
+      const debugConsoleToggleAutoScroll = document.getElementById('debug-console-toggle-auto-scroll');
+      const debugConsoleClear = document.getElementById('debug-console-clear');
+      
+      let autoScroll = true;
+      let isVisible = false;
+      
+      // Toggle debug console visibility
+      function toggleDebugConsole() {
+        isVisible = !isVisible;
+        debugConsole.classList.toggle('visible', isVisible);
+      }
+      
+      // Toggle auto-scroll
+      debugConsoleToggleAutoScroll.addEventListener('click', function() {
+        autoScroll = !autoScroll;
+        this.textContent = `Auto-scroll: ${autoScroll ? 'ON' : 'OFF'}`;
+      });
+      
+      // Clear logs
+      debugConsoleClear.addEventListener('click', function() {
+        debugConsoleLogs.innerHTML = '';
+      });
+      
+      // Add keyboard shortcut to toggle console (Ctrl+`)
+      document.addEventListener('keydown', function(e) {
+        if (e.ctrlKey && e.key === '`') {
+          toggleDebugConsole();
+        }
+      });
+      
+      // Override console methods to capture logs
+      const originalConsole = {
+        log: console.log,
+        info: console.info,
+        warn: console.warn,
+        error: console.error,
+        debug: console.debug
+      };
+      
+      function addLogToDebugConsole(type, args) {
+        const logElement = document.createElement('div');
+        logElement.className = `debug-log debug-log-type-${type}`;
+        
+        const timeElement = document.createElement('span');
+        timeElement.className = 'debug-log-time';
+        timeElement.textContent = new Date().toISOString().substr(11, 8);
+        
+        const contentElement = document.createElement('span');
+        contentElement.className = 'debug-log-content';
+        contentElement.textContent = Array.from(args).map(arg => {
+          if (typeof arg === 'object') {
+            try {
+              return JSON.stringify(arg);
+            } catch (e) {
+              return String(arg);
+            }
+          }
+          return String(arg);
+        }).join(' ');
+        
+        logElement.appendChild(timeElement);
+        logElement.appendChild(contentElement);
+        debugConsoleLogs.appendChild(logElement);
+        
+        if (autoScroll) {
+          debugConsoleLogs.scrollTop = debugConsoleLogs.scrollHeight;
+        }
+        
+        // Show console if it's a warning or error
+        if (type === 'error' || type === 'warn') {
+          debugConsole.classList.add('visible');
+          isVisible = true;
+        }
+      }
+      
+      // Override console methods
+      console.log = function() {
+        addLogToDebugConsole('log', arguments);
+        originalConsole.log.apply(console, arguments);
+      };
+      
+      console.info = function() {
+        addLogToDebugConsole('info', arguments);
+        originalConsole.info.apply(console, arguments);
+      };
+      
+      console.warn = function() {
+        addLogToDebugConsole('warn', arguments);
+        originalConsole.warn.apply(console, arguments);
+      };
+      
+      console.error = function() {
+        addLogToDebugConsole('error', arguments);
+        originalConsole.error.apply(console, arguments);
+      };
+      
+      console.debug = function() {
+        addLogToDebugConsole('debug', arguments);
+        originalConsole.debug.apply(console, arguments);
+      };
+      
+      // Add a message to show how to open the console
+      console.info('Debug console available. Press Ctrl+` to toggle visibility.');
+    })();
+  </script>
 </body>
-</html> 
+</html>

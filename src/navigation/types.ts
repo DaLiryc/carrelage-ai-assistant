@@ -3,6 +3,12 @@
  */
 
 export type RootStackParamList = {
+  // Auth routes
+  Login: undefined;
+  Register: undefined;
+  ForgotPassword: undefined;
+  
+  // Main app routes
   Home: undefined;
   ProjectsList: undefined;
   ProjectDetail: { projectId: string };

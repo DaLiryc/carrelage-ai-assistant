@@ -1,51 +1,69 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert, ActivityIndicator } from 'react-native';
-import { Button, TextInput, IconButton } from 'react-native-paper';
+import { View, Text, StyleSheet, ScrollView, Alert, ActivityIndicator, Platform } from 'react-native';
+import { Button, TextInput, IconButton, RadioButton, Card, Title, Paragraph } from 'react-native-paper';
+import { RouteProp } from '@react-navigation/native';
+import { StackNavigationProp } from '@react-navigation/stack';
 import theme from '../../utils/theme';
 import { getProjectById, updateProjectMeasurements } from '../../utils/ProjectService';
 import { useLogger } from '../../utils/Logger';
 
+// Define the navigation parameter types
+type RootStackParamList = {
+  Home: undefined;
+  ProjectDetail: { projectId: string };
+  TileConfig: { projectId: string };
+  Measurement: { projectId: string };
+};
+
+type MeasurementScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Measurement'>;
+type MeasurementScreenRouteProp = RouteProp<RootStackParamList, 'Measurement'>;
+
 interface MeasurementScreenProps {
-  navigation: {
-    navigate: (screen: string, params?: any) => void;
-  };
-  route: {
-    params: {
-      projectId: string;
-    };
-  };
+  navigation: MeasurementScreenNavigationProp;
+  route: MeasurementScreenRouteProp;
+}
+
+// Define measurement units
+export enum MeasurementUnit {
+  METERS = 'meters',
+  FEET = 'feet',
 }
 
 interface RoomMeasurement {
   width: string;
   length: string;
   height: string;
+  unit: MeasurementUnit;
 }
 
-const MeasurementScreen = ({ navigation, route }: MeasurementScreenProps) => {
+const MeasurementScreen: React.FC<MeasurementScreenProps> = ({ navigation, route }) => {
   const logger = useLogger('MeasurementScreen');
+  const { projectId } = route.params;
+  
   const [measurements, setMeasurements] = useState<RoomMeasurement>({
     width: '',
     length: '',
     height: '',
+    unit: MeasurementUnit.METERS,
   });
-  const [isLoading, setIsLoading] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const { projectId } = route.params;
+  
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [projectName, setProjectName] = useState<string>('');
 
-  // Load project data when component mounts
   useEffect(() => {
-    const loadProject = async () => {
-      if (!projectId) {
-        logger.error('No project ID provided');
-        Alert.alert('Error', 'No project ID provided');
-        navigation.goBack();
-        return;
-      }
-
+    const loadProject = async (): Promise<void> => {
       setIsLoading(true);
       try {
+        if (!projectId) {
+          logger.error('No project ID provided');
+          Alert.alert('Error', 'No project ID provided');
+          navigation.goBack();
+          return;
+        }
+
         const project = await getProjectById(projectId);
+        
         if (!project) {
           logger.error(`Project not found: ${projectId}`);
           Alert.alert('Error', 'Project not found');
@@ -53,18 +71,20 @@ const MeasurementScreen = ({ navigation, route }: MeasurementScreenProps) => {
           return;
         }
 
-        logger.log(`Loaded project: ${project.name} (${project.id})`);
+        setProjectName(project.name || 'Unnamed Project');
         
-        // If project already has dimensions, pre-fill the form
-        if (project.roomType === 'rectangular' && 'width' in project.dimensions && 'length' in project.dimensions) {
+        // If project has existing measurements, load them
+        if (project.measurements) {
           setMeasurements({
-            width: project.dimensions.width.toString(),
-            length: project.dimensions.length.toString(),
-            height: '0', // Default height
+            width: project.measurements.width || '',
+            length: project.measurements.length || '',
+            height: project.measurements.height || '',
+            unit: project.measurements.unit || MeasurementUnit.METERS,
           });
         }
       } catch (error) {
-        logger.error(`Error loading project: ${error.message}`);
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        logger.error(`Error loading project: ${errorMessage}`);
         Alert.alert('Error', 'Failed to load project data');
       } finally {
         setIsLoading(false);
@@ -72,53 +92,63 @@ const MeasurementScreen = ({ navigation, route }: MeasurementScreenProps) => {
     };
 
     loadProject();
-  }, [projectId, navigation]);
+  }, [projectId]);
 
-  const handleMeasurementChange = (field: keyof RoomMeasurement, value: string) => {
-    setMeasurements(prev => ({
+  const handleMeasurementChange = (field: keyof RoomMeasurement, value: string): void => {
+    setMeasurements((prev: RoomMeasurement) => ({
       ...prev,
       [field]: value.replace(/[^0-9.]/g, ''),
     }));
   };
 
-  const handleNext = async () => {
-    // Validate measurements
-    const { width, length, height } = measurements;
-    if (!width || !length) {
-      Alert.alert('Validation Error', 'Width and length are required');
+  const handleUnitChange = (newUnit: MeasurementUnit): void => {
+    if (measurements.unit === newUnit) return;
+
+    // Convert values when changing units
+    const conversionFactor = newUnit === MeasurementUnit.METERS ? 0.3048 : 3.28084;
+    const inverse = newUnit === MeasurementUnit.METERS ? false : true;
+
+    const convertValue = (value: string): string => {
+      if (!value) return '';
+      const numValue = parseFloat(value);
+      if (isNaN(numValue)) return '';
+      
+      const converted = inverse ? numValue * conversionFactor : numValue / conversionFactor;
+      return converted.toFixed(2);
+    };
+
+    setMeasurements((prev: RoomMeasurement) => ({
+      width: convertValue(prev.width),
+      length: convertValue(prev.length),
+      height: convertValue(prev.height),
+      unit: newUnit,
+    }));
+  };
+
+  const calculateArea = (): string => {
+    const width = parseFloat(measurements.width);
+    const length = parseFloat(measurements.length);
+    
+    if (isNaN(width) || isNaN(length)) return '0';
+    
+    const area = width * length;
+    return area.toFixed(2);
+  };
+
+  const handleNext = async (): Promise<void> => {
+    if (!measurements.width || !measurements.length) {
+      Alert.alert('Missing Information', 'Please enter both width and length measurements');
       return;
     }
 
-    // Convert to numbers and validate
-    const numWidth = parseFloat(width);
-    const numLength = parseFloat(length);
-    const numHeight = parseFloat(height || '0');
-
-    if (isNaN(numWidth) || isNaN(numLength) || isNaN(numHeight)) {
-      Alert.alert('Validation Error', 'Please enter valid numbers');
-      return;
-    }
-
-    // Save measurements to project
     setIsSaving(true);
     try {
-      const updatedProject = await updateProjectMeasurements(
-        projectId,
-        numWidth,
-        numLength,
-        numHeight
-      );
-
-      if (!updatedProject) {
-        throw new Error('Failed to update project');
-      }
-
-      logger.log(`Updated project measurements: ${updatedProject.id}`);
-      
-      // Navigate to tile configuration with project ID
+      await updateProjectMeasurements(projectId, measurements);
+      logger.info(`Saved measurements for project ${projectId}`);
       navigation.navigate('TileConfig', { projectId });
     } catch (error) {
-      logger.error(`Error saving measurements: ${error.message}`);
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      logger.error(`Error saving measurements: ${errorMessage}`);
       Alert.alert('Error', 'Failed to save measurements');
     } finally {
       setIsSaving(false);
@@ -136,61 +166,103 @@ const MeasurementScreen = ({ navigation, route }: MeasurementScreenProps) => {
 
   return (
     <ScrollView style={styles.container}>
-      <View style={styles.content}>
-        <Text style={styles.title}>Room Measurements</Text>
-        <Text style={styles.subtitle}>
-          Enter the dimensions of your room in meters
-        </Text>
-
-        <View style={styles.inputContainer}>
-          <TextInput
-            label="Room Width"
-            value={measurements.width}
-            onChangeText={(value) => handleMeasurementChange('width', value)}
-            keyboardType="numeric"
-            style={styles.input}
-            mode="outlined"
-            right={<TextInput.Affix text="m" />}
-          />
-
-          <TextInput
-            label="Room Length"
-            value={measurements.length}
-            onChangeText={(value) => handleMeasurementChange('length', value)}
-            keyboardType="numeric"
-            style={styles.input}
-            mode="outlined"
-            right={<TextInput.Affix text="m" />}
-          />
-
-          <TextInput
-            label="Room Height (optional)"
-            value={measurements.height}
-            onChangeText={(value) => handleMeasurementChange('height', value)}
-            keyboardType="numeric"
-            style={styles.input}
-            mode="outlined"
-            right={<TextInput.Affix text="m" />}
-          />
-        </View>
-
-        <View style={styles.buttonContainer}>
-          {isSaving ? (
-            <View style={styles.savingContainer}>
-              <ActivityIndicator size="small" color={theme.colors.primary} />
-              <Text style={styles.savingText}>Saving measurements...</Text>
-            </View>
-          ) : (
-            <Button
-              mode="contained"
-              onPress={handleNext}
-              style={styles.button}
-              disabled={!measurements.width || !measurements.length}
+      <Card style={styles.card}>
+        <Card.Content>
+          <Title>{projectName}</Title>
+          <Paragraph style={styles.subtitle}>Enter the dimensions of your room</Paragraph>
+          
+          <View style={styles.unitSelector}>
+            <Text style={styles.unitLabel}>Measurement Units:</Text>
+            <RadioButton.Group
+              onValueChange={(value) => handleUnitChange(value as MeasurementUnit)}
+              value={measurements.unit}
             >
-              Next: Tile Configuration
-            </Button>
-          )}
-        </View>
+              <View style={styles.radioContainer}>
+                <RadioButton.Item
+                  label="Meters"
+                  value={MeasurementUnit.METERS}
+                  position="leading"
+                  style={styles.radioButton}
+                />
+                <RadioButton.Item
+                  label="Feet"
+                  value={MeasurementUnit.FEET}
+                  position="leading"
+                  style={styles.radioButton}
+                />
+              </View>
+            </RadioButton.Group>
+          </View>
+
+          <View style={styles.inputContainer}>
+            <TextInput
+              label={`Room Width (${measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'})`}
+              value={measurements.width}
+              onChangeText={(value: string) => handleMeasurementChange('width', value)}
+              keyboardType="numeric"
+              style={styles.input}
+              mode="outlined"
+              right={<TextInput.Affix text={measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'} />}
+            />
+
+            <TextInput
+              label={`Room Length (${measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'})`}
+              value={measurements.length}
+              onChangeText={(value: string) => handleMeasurementChange('length', value)}
+              keyboardType="numeric"
+              style={styles.input}
+              mode="outlined"
+              right={<TextInput.Affix text={measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'} />}
+            />
+
+            <TextInput
+              label={`Room Height (optional) (${measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'})`}
+              value={measurements.height}
+              onChangeText={(value: string) => handleMeasurementChange('height', value)}
+              keyboardType="numeric"
+              style={styles.input}
+              mode="outlined"
+              right={<TextInput.Affix text={measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'} />}
+            />
+          </View>
+
+          <View style={styles.previewContainer}>
+            <Text style={styles.previewTitle}>Room Overview</Text>
+            <View style={styles.previewInfo}>
+              <Text>Total Area: {calculateArea()} {measurements.unit === MeasurementUnit.METERS ? 'm²' : 'ft²'}</Text>
+              {!!measurements.width && !!measurements.length && (
+                <View style={[
+                  styles.roomPreview,
+                  {
+                    aspectRatio: parseFloat(measurements.width) / parseFloat(measurements.length) || 1,
+                  }
+                ]}>
+                  <Text style={styles.previewWidth}>{measurements.width} {measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'}</Text>
+                  <Text style={styles.previewLength}>{measurements.length} {measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'}</Text>
+                </View>
+              )}
+            </View>
+          </View>
+        </Card.Content>
+      </Card>
+
+      <View style={styles.buttonsContainer}>
+        <Button
+          mode="outlined"
+          onPress={() => navigation.goBack()}
+          style={styles.button}
+        >
+          Back
+        </Button>
+        <Button
+          mode="contained"
+          onPress={handleNext}
+          style={styles.button}
+          loading={isSaving}
+          disabled={!measurements.width || !measurements.length || isSaving}
+        >
+          Next: Tile Configuration
+        </Button>
       </View>
     </ScrollView>
   );
@@ -199,56 +271,91 @@ const MeasurementScreen = ({ navigation, route }: MeasurementScreenProps) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  content: {
-    padding: theme.spacing.lg,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: theme.colors.primary,
-    marginBottom: theme.spacing.md,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: theme.colors.text,
-    marginBottom: theme.spacing.xl,
-  },
-  inputContainer: {
-    marginBottom: theme.spacing.xl,
-  },
-  input: {
-    marginBottom: theme.spacing.md,
-  },
-  buttonContainer: {
-    alignItems: 'center',
-  },
-  button: {
-    width: '100%',
-    maxWidth: 300,
+    padding: 16,
+    backgroundColor: theme.themeColors.background,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: theme.spacing.xl,
   },
   loadingText: {
-    marginTop: theme.spacing.md,
+    marginTop: 16,
     fontSize: 16,
-    color: theme.colors.text,
   },
-  savingContainer: {
+  card: {
+    marginBottom: 16,
+  },
+  subtitle: {
+    marginBottom: 16,
+  },
+  unitSelector: {
+    marginVertical: 16,
+  },
+  unitLabel: {
+    fontSize: 16,
+    marginBottom: 8,
+  },
+  radioContainer: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: theme.spacing.md,
+    flexWrap: 'wrap',
   },
-  savingText: {
-    marginLeft: theme.spacing.md,
+  radioButton: {
+    marginRight: 16,
+  },
+  inputContainer: {
+    marginVertical: 8,
+  },
+  input: {
+    marginBottom: 16,
+    backgroundColor: 'white',
+  },
+  previewContainer: {
+    marginTop: 16,
+    padding: 16,
+    backgroundColor: '#f5f5f5',
+    borderRadius: 8,
+  },
+  previewTitle: {
     fontSize: 16,
-    color: theme.colors.text,
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  previewInfo: {
+    alignItems: 'center',
+  },
+  roomPreview: {
+    marginTop: 16,
+    width: '80%',
+    backgroundColor: theme.themeColors.surface,
+    borderWidth: 2,
+    borderColor: theme.colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 8,
+    position: 'relative',
+    minHeight: 100,
+    maxHeight: 200,
+  },
+  previewWidth: {
+    position: 'absolute',
+    top: -20,
+    textAlign: 'center',
+  },
+  previewLength: {
+    position: 'absolute',
+    right: -60,
+    top: '50%',
+    transform: [{ rotate: '90deg' }],
+  },
+  buttonsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 16,
+  },
+  button: {
+    flex: 1,
+    marginHorizontal: 8,
   },
 });
 

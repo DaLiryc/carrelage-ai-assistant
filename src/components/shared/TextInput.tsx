@@ -8,11 +8,13 @@ import {
   ViewStyle,
   TextStyle,
   NativeSyntheticEvent,
-  TextInputFocusEventData
+  TextInputFocusEventData,
+  TouchableOpacity,
+  TextInputProps as RNTextInputProps
 } from 'react-native';
 import theme from '../../utils/theme';
 
-interface TextInputProps {
+interface TextInputProps extends RNTextInputProps {
   label?: string;
   value: string;
   onChangeText: (text: string) => void;
@@ -33,7 +35,8 @@ interface TextInputProps {
   onBlur?: (e: NativeSyntheticEvent<TextInputFocusEventData>) => void;
   onFocus?: (e: NativeSyntheticEvent<TextInputFocusEventData>) => void;
   testID?: string;
-  rightIcon?: React.ReactNode;
+  rightIcon?: string;
+  onRightIconPress?: () => void;
 }
 
 /**
@@ -61,6 +64,7 @@ const TextInput: React.FC<TextInputProps> = ({
   onFocus,
   testID,
   rightIcon,
+  onRightIconPress,
 }) => {
   const [isFocused, setIsFocused] = useState(false);
 
@@ -78,6 +82,16 @@ const TextInput: React.FC<TextInputProps> = ({
     }
   };
 
+  const renderRightIcon = () => {
+    if (!rightIcon) return null;
+    
+    return (
+      <TouchableOpacity onPress={onRightIconPress} style={styles.iconContainer}>
+        <Text style={styles.icon}>{rightIcon === 'eye' ? '👁️' : '👁️‍🗨️'}</Text>
+      </TouchableOpacity>
+    );
+  };
+
   return (
     <View style={[styles.container, style]}>
       {label && <Text style={[styles.label, labelStyle]}>{label}</Text>}
@@ -87,12 +101,14 @@ const TextInput: React.FC<TextInputProps> = ({
         isFocused && styles.focused,
         error && styles.error,
         disabled && styles.disabled,
+        rightIcon ? styles.inputWithIcon : null,
       ]}>
         <RNTextInput
           style={[
             styles.input,
             multiline && { height: numberOfLines * 20 },
             inputStyle,
+            error ? styles.inputError : null,
           ]}
           value={value}
           onChangeText={onChangeText}
@@ -113,11 +129,7 @@ const TextInput: React.FC<TextInputProps> = ({
           accessibilityState={{ disabled }}
         />
         
-        {rightIcon && (
-          <View style={styles.rightIcon}>
-            {rightIcon}
-          </View>
-        )}
+        {renderRightIcon()}
       </View>
       
       {error ? (
@@ -176,8 +188,21 @@ const styles = StyleSheet.create({
     fontSize: theme.fontSizes.xs,
     marginTop: theme.spacing.xs,
   },
-  rightIcon: {
-    paddingRight: theme.spacing.md,
+  inputError: {
+    borderColor: theme.colors.error,
+  },
+  inputWithIcon: {
+    paddingRight: 48,
+  },
+  iconContainer: {
+    position: 'absolute',
+    right: theme.spacing.md,
+    height: '100%',
+    justifyContent: 'center',
+  },
+  icon: {
+    fontSize: 18,
+    color: theme.colors.textSecondary,
   },
 });
 

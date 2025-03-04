@@ -1,79 +1,54 @@
 import React from 'react';
-import { 
-  TouchableOpacity, 
-  Text, 
-  StyleSheet, 
+import {
+  TouchableOpacity,
+  Text,
+  StyleSheet,
   ActivityIndicator,
   ViewStyle,
   TextStyle,
-  StyleProp
 } from 'react-native';
 import theme from '../../utils/theme';
+
+type ButtonVariant = 'primary' | 'secondary' | 'outline';
 
 interface ButtonProps {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'outline' | 'danger';
-  size?: 'small' | 'medium' | 'large';
+  variant?: ButtonVariant;
   disabled?: boolean;
   loading?: boolean;
-  style?: StyleProp<ViewStyle>;
-  textStyle?: StyleProp<TextStyle>;
-  testID?: string;
+  style?: ViewStyle;
+  textStyle?: TextStyle;
 }
 
-/**
- * A reusable button component that follows the app's theme
- */
 const Button: React.FC<ButtonProps> = ({
   title,
   onPress,
   variant = 'primary',
-  size = 'medium',
   disabled = false,
   loading = false,
   style,
   textStyle,
-  testID,
 }) => {
-  // Define the base styles based on variant
-  const getButtonStyle = () => {
+  // Get button styles based on variant
+  const getButtonStyles = () => {
     switch (variant) {
       case 'secondary':
         return styles.buttonSecondary;
       case 'outline':
         return styles.buttonOutline;
-      case 'danger':
-        return styles.buttonDanger;
-      case 'primary':
       default:
         return styles.buttonPrimary;
     }
   };
 
-  // Define the size styles
-  const getSizeStyle = () => {
-    switch (size) {
-      case 'small':
-        return styles.buttonSmall;
-      case 'large':
-        return styles.buttonLarge;
-      case 'medium':
-      default:
-        return styles.buttonMedium;
-    }
-  };
-
-  // Define the text styles based on variant
-  const getTextStyle = () => {
+  // Get text styles based on variant
+  const getTextStyles = () => {
     switch (variant) {
       case 'outline':
         return styles.textOutline;
-      case 'secondary':
-      case 'primary':
-      case 'danger':
       default:
-        return styles.textDefault;
+        return styles.textPrimary;
     }
   };
 
@@ -81,24 +56,21 @@ const Button: React.FC<ButtonProps> = ({
     <TouchableOpacity
       style={[
         styles.button,
-        getButtonStyle(),
-        getSizeStyle(),
+        getButtonStyles(),
         disabled && styles.buttonDisabled,
         style,
       ]}
       onPress={onPress}
       disabled={disabled || loading}
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      accessibilityState={{ disabled: disabled || loading }}
+      activeOpacity={0.8}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={variant === 'outline' ? theme.colors.primary : 'white'} />
+        <ActivityIndicator
+          size="small"
+          color={variant === 'outline' ? theme.colors.primary : 'white'}
+        />
       ) : (
-        <Text style={[styles.text, getTextStyle(), textStyle]}>
-          {title}
-        </Text>
+        <Text style={[styles.text, getTextStyles(), textStyle]}>{title}</Text>
       )}
     </TouchableOpacity>
   );
@@ -106,46 +78,33 @@ const Button: React.FC<ButtonProps> = ({
 
 const styles = StyleSheet.create({
   button: {
-    borderRadius: theme.roundness,
+    height: 48,
+    borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
-    flexDirection: 'row',
+    paddingHorizontal: theme.spacing.lg,
   },
   buttonPrimary: {
     backgroundColor: theme.colors.primary,
   },
   buttonSecondary: {
-    backgroundColor: theme.themeColors.info,
+    backgroundColor: theme.colors.secondary,
   },
   buttonOutline: {
     backgroundColor: 'transparent',
     borderWidth: 1,
     borderColor: theme.colors.primary,
   },
-  buttonDanger: {
-    backgroundColor: theme.themeColors.error,
-  },
   buttonDisabled: {
-    opacity: 0.5,
-  },
-  buttonSmall: {
-    paddingVertical: theme.spacing.xs,
-    paddingHorizontal: theme.spacing.md,
-  },
-  buttonMedium: {
-    paddingVertical: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.lg,
-  },
-  buttonLarge: {
-    paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.xl,
+    backgroundColor: theme.colors.disabled,
+    borderColor: theme.colors.disabled,
   },
   text: {
-    fontWeight: 'bold',
     fontSize: 16,
+    fontWeight: 'bold',
   },
-  textDefault: {
-    color: theme.themeColors.white,
+  textPrimary: {
+    color: 'white',
   },
   textOutline: {
     color: theme.colors.primary,

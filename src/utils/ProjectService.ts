@@ -2,6 +2,7 @@
  * Project Service
  * Provides methods for creating, updating, and managing projects
  */
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { v4 as uuidv4 } from 'uuid';
 import {
   ProjectData,
@@ -9,33 +10,62 @@ import {
   saveProject,
   getProject,
   getAllProjects,
-  deleteProject,
+  deleteProject as deleteProjectFromStorage,
   getCurrentProject
 } from './storage/StorageUtils';
+
+// Project interface
+export interface Project {
+  id: string;
+  name: string;
+  userId?: string;
+  createdAt: string;
+  updatedAt: string;
+  measurements?: {
+    roomWidth: number;
+    roomLength: number;
+    unit: 'cm' | 'inches';
+  };
+  tileConfig?: {
+    tileWidth: number;
+    tileLength: number;
+    groutSize: number;
+    unit: 'cm' | 'inches';
+  };
+}
+
+// Storage keys
+const PROJECTS_STORAGE_KEY = 'carrelage_projects';
 
 /**
  * Create a new project with the given name
  * @param name Project name
  * @returns Promise resolving to the created project
  */
-export const createProject = async (name: string): Promise<ProjectData> => {
-  // Create a new project with default values
-  const newProject: ProjectData = {
-    id: uuidv4(),
-    name,
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-    roomType: 'rectangular',
-    dimensions: {
-      width: 0,
-      length: 0
-    },
-    unit: 'meters',
-    images: []
-  };
+export const createProject = async (name: string): Promise<Project> => {
+  try {
+    // Create a new project object
+    const project: Project = {
+      id: uuidv4(),
+      name,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
 
-  // Save the project
-  return saveProject(newProject);
+    // Get existing projects
+    const existingProjects = await getProjects();
+    
+    // Add new project
+    const updatedProjects = [...existingProjects, project];
+    
+    // Save to storage
+    await AsyncStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(updatedProjects));
+    
+    return project;
+  } catch (error) {
+    console.error('Error creating project:', error);
+    throw new Error('Failed to create project');
+  }
 };
 
 /**
@@ -48,26 +78,33 @@ export const createProject = async (name: string): Promise<ProjectData> => {
  */
 export const updateProjectMeasurements = async (
   projectId: string,
-  width: number,
-  length: number,
-  height?: number
-): Promise<ProjectData | null> => {
-  // Get the project
-  const project = await getProject(projectId);
-  if (!project) return null;
-
-  // Update the project dimensions
-  const updatedProject: ProjectData = {
-    ...project,
-    roomType: 'rectangular',
-    dimensions: {
-      width,
-      length
+  measurements: Project['measurements']
+): Promise<Project | null> => {
+  try {
+    const projects = await getProjects();
+    const index = projects.findIndex(project => project.id === projectId);
+    
+    if (index === -1) {
+      throw new Error('Project not found');
     }
-  };
-
-  // Save the updated project
-  return saveProject(updatedProject);
+    
+    // Update the project
+    const updatedProject = {
+      ...projects[index],
+      measurements,
+      updatedAt: new Date().toISOString(),
+    };
+    
+    projects[index] = updatedProject;
+    
+    // Save to storage
+    await AsyncStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(projects));
+    
+    return updatedProject;
+  } catch (error) {
+    console.error('Error updating project measurements:', error);
+    throw new Error('Failed to update project measurements');
+  }
 };
 
 /**
@@ -78,20 +115,33 @@ export const updateProjectMeasurements = async (
  */
 export const updateProjectTileConfig = async (
   projectId: string,
-  tileConfig: TileConfig
-): Promise<ProjectData | null> => {
-  // Get the project
-  const project = await getProject(projectId);
-  if (!project) return null;
-
-  // Update the project tile configuration
-  const updatedProject: ProjectData = {
-    ...project,
-    tileConfig
-  };
-
-  // Save the updated project
-  return saveProject(updatedProject);
+  tileConfig: Project['tileConfig']
+): Promise<Project | null> => {
+  try {
+    const projects = await getProjects();
+    const index = projects.findIndex(project => project.id === projectId);
+    
+    if (index === -1) {
+      throw new Error('Project not found');
+    }
+    
+    // Update the project
+    const updatedProject = {
+      ...projects[index],
+      tileConfig,
+      updatedAt: new Date().toISOString(),
+    };
+    
+    projects[index] = updatedProject;
+    
+    // Save to storage
+    await AsyncStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(projects));
+    
+    return updatedProject;
+  } catch (error) {
+    console.error('Error updating project tile config:', error);
+    throw new Error('Failed to update project tile configuration');
+  }
 };
 
 /**
@@ -122,9 +172,14 @@ export const updateProjectLayoutResults = async (
  * Get all projects sorted by updated date (newest first)
  * @returns Promise resolving to an array of all projects
  */
-export const getProjects = async (): Promise<ProjectData[]> => {
-  const projects = await getAllProjects();
-  return projects.sort((a, b) => b.updatedAt - a.updatedAt);
+export const getProjects = async (): Promise<Project[]> => {
+  try {
+    const projectsJson = await AsyncStorage.getItem(PROJECTS_STORAGE_KEY);
+    return projectsJson ? JSON.parse(projectsJson) : [];
+  } catch (error) {
+    console.error('Error getting projects:', error);
+    return [];
+  }
 };
 
 /**
@@ -132,8 +187,14 @@ export const getProjects = async (): Promise<ProjectData[]> => {
  * @param projectId Project ID
  * @returns Promise resolving to the project or null if not found
  */
-export const getProjectById = async (projectId: string): Promise<ProjectData | null> => {
-  return getProject(projectId);
+export const getProjectById = async (id: string): Promise<Project | null> => {
+  try {
+    const projects = await getProjects();
+    return projects.find(project => project.id === id) || null;
+  } catch (error) {
+    console.error('Error getting project by ID:', error);
+    return null;
+  }
 };
 
 /**
@@ -141,8 +202,17 @@ export const getProjectById = async (projectId: string): Promise<ProjectData | n
  * @param projectId Project ID
  * @returns Promise resolving to a boolean indicating success
  */
-export const removeProject = async (projectId: string): Promise<boolean> => {
-  return deleteProject(projectId);
+export const removeProject = async (projectId: string): Promise<void> => {
+  try {
+    const projects = await getProjects();
+    const filteredProjects = projects.filter(project => project.id !== projectId);
+    
+    // Save to storage
+    await AsyncStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(filteredProjects));
+  } catch (error) {
+    console.error('Error deleting project:', error);
+    throw new Error('Failed to delete project');
+  }
 };
 
 /**
