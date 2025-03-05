@@ -4,10 +4,13 @@ import {
   Text,
   StyleSheet,
   ActivityIndicator,
-  ViewStyle,
-  TextStyle,
+  View,
+  StyleProp,
+  ViewStyle as RNViewStyle,
+  TextStyle as RNTextStyle,
 } from 'react-native';
 import theme from '../../utils/theme';
+import { Ionicons } from '@expo/vector-icons';
 
 type ButtonVariant = 'primary' | 'secondary' | 'outline';
 
@@ -17,8 +20,9 @@ interface ButtonProps {
   variant?: ButtonVariant;
   disabled?: boolean;
   loading?: boolean;
-  style?: ViewStyle;
-  textStyle?: TextStyle;
+  style?: any;
+  textStyle?: any;
+  icon?: string;
 }
 
 const Button: React.FC<ButtonProps> = ({
@@ -29,6 +33,7 @@ const Button: React.FC<ButtonProps> = ({
   loading = false,
   style,
   textStyle,
+  icon,
 }) => {
   // Get button styles based on variant
   const getButtonStyles = () => {
@@ -52,6 +57,11 @@ const Button: React.FC<ButtonProps> = ({
     }
   };
 
+  // Get icon color based on variant
+  const getIconColor = () => {
+    return variant === 'outline' ? theme.colors.primary : 'white';
+  };
+
   return (
     <TouchableOpacity
       style={[
@@ -70,7 +80,17 @@ const Button: React.FC<ButtonProps> = ({
           color={variant === 'outline' ? theme.colors.primary : 'white'}
         />
       ) : (
-        <Text style={[styles.text, getTextStyles(), textStyle]}>{title}</Text>
+        <View style={styles.contentContainer}>
+          {icon && (
+            <Ionicons 
+              name={icon} 
+              size={20} 
+              color={getIconColor()} 
+              style={styles.icon} 
+            />
+          )}
+          <Text style={[styles.text, getTextStyles(), textStyle]}>{title}</Text>
+        </View>
       )}
     </TouchableOpacity>
   );
@@ -98,6 +118,14 @@ const styles = StyleSheet.create({
   buttonDisabled: {
     backgroundColor: theme.colors.disabled,
     borderColor: theme.colors.disabled,
+  },
+  contentContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  icon: {
+    marginRight: 8,
   },
   text: {
     fontSize: 16,

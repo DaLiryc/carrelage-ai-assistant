@@ -9,6 +9,17 @@ import { RootStackParamList } from './src/navigation/types';
 // Import screens
 import HomeScreen from './src/screens/HomeScreen';
 import LoginScreen from './src/screens/auth/LoginScreen';
+import RegisterScreen from './src/screens/auth/RegisterScreen';
+import ForgotPasswordScreen from './src/screens/auth/ForgotPasswordScreen';
+import ProjectsListScreen from './src/screens/projects/ProjectsListScreen';
+import ProjectDetailScreen from './src/screens/projects/ProjectDetailScreen';
+import MeasurementScreen from './src/screens/measurement/MeasurementScreen';
+import TileConfigScreen from './src/screens/tileconfig/TileConfigScreen';
+import PreviewScreen from './src/screens/preview/PreviewScreen';
+import CuttingGuideScreen from './src/screens/cuttingguide/CuttingGuideScreen';
+import MaterialEstimateScreen from './src/screens/materialestimate/MaterialEstimateScreen';
+import ExportScreen from './src/screens/export/ExportScreen';
+import HelpScreen from './src/screens/help/HelpScreen';
 
 // Import debug components
 import DebugPanel from './src/components/debug/DebugPanel';
@@ -48,13 +59,22 @@ const AppNavigator = () => {
             // User is signed in - show app screens
             <>
               <Stack.Screen name="Home" component={HomeScreen} />
-              {/* Add other app screens here as they are implemented */}
+              <Stack.Screen name="ProjectsList" component={ProjectsListScreen} />
+              <Stack.Screen name="ProjectDetail" component={ProjectDetailScreen} />
+              <Stack.Screen name="Measurement" component={MeasurementScreen} />
+              <Stack.Screen name="TileConfig" component={TileConfigScreen} />
+              <Stack.Screen name="Preview" component={PreviewScreen} />
+              <Stack.Screen name="CuttingGuide" component={CuttingGuideScreen} />
+              <Stack.Screen name="MaterialEstimate" component={MaterialEstimateScreen} />
+              <Stack.Screen name="Export" component={ExportScreen} />
+              <Stack.Screen name="Help" component={HelpScreen} />
             </>
           ) : (
             // User is not signed in - show auth screens
             <>
               <Stack.Screen name="Login" component={LoginScreen} />
-              {/* Add Register and ForgotPassword screens here when implemented */}
+              <Stack.Screen name="Register" component={RegisterScreen} />
+              <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
             </>
           )}
         </Stack.Navigator>

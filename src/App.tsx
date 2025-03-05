@@ -3,25 +3,10 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import HomeScreen from './screens/HomeScreen';
 
-// Simple HomeScreen component
-export const HomeScreen = () => {
-  console.log('Rendering HomeScreen component');
-  return (
-    <div style={{ padding: 20 }}>
-      <h1>Carrelage AI Assistant</h1>
-      <p>Welcome to the Carrelage AI Assistant!</p>
-    </div>
-  );
-};
-
-// Define the root stack parameter list
-export type RootStackParamList = {
-  Home: undefined;
-  Login: undefined;
-  Register: undefined;
-  ForgotPassword: undefined;
-};
+// Import the RootStackParamList from navigation types
+import { RootStackParamList } from './navigation/types';
 
 // Create the stack navigator
 const Stack = createStackNavigator<RootStackParamList>();
@@ -52,14 +37,62 @@ const AppContent = () => {
       <Stack.Navigator>
         {user ? (
           // User is signed in
-          <>
-            {console.log('AppContent - Rendering HomeScreen for authenticated user')}
-            <Stack.Screen name="Home" component={HomeScreen} />
-          </>
+          <React.Fragment>
+            <Stack.Screen 
+              name="Home" 
+              component={HomeScreen} 
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen 
+              name="ProjectsList" 
+              component={require('./screens/ProjectsListScreen').default} 
+              options={{ title: 'Your Projects' }}
+            />
+            <Stack.Screen 
+              name="ProjectDetail" 
+              component={require('./screens/ProjectDetailScreen').default} 
+              options={{ title: 'Project Details' }}
+            />
+            <Stack.Screen 
+              name="Measurement" 
+              component={require('./screens/measurement/MeasurementScreen').default} 
+              options={{ title: 'Room Measurements' }}
+            />
+            <Stack.Screen 
+              name="TileConfig" 
+              component={require('./screens/tileconfig/TileConfigScreen').default} 
+              options={{ title: 'Tile Configuration' }}
+            />
+            <Stack.Screen 
+              name="Preview" 
+              component={require('./screens/preview/PreviewScreen').default} 
+              options={{ title: 'Layout Preview' }}
+            />
+            <Stack.Screen 
+              name="CuttingGuide" 
+              component={require('./screens/cuttingguide/CuttingGuideScreen').default} 
+              options={{ title: 'Cutting Guide' }}
+            />
+            <Stack.Screen 
+              name="MaterialEstimate" 
+              component={require('./screens/materialestimate/MaterialEstimateScreen').default} 
+              options={{ title: 'Material Estimate' }}
+            />
+            {/* Temporarily commented out due to expo-sharing module issues in web
+            <Stack.Screen 
+              name="Export" 
+              component={require('./screens/export/ExportScreen').default} 
+              options={{ title: 'Export Project' }}
+            /> */}
+            <Stack.Screen 
+              name="Help" 
+              component={require('./screens/HelpScreen').default} 
+              options={{ title: 'Help & Support' }}
+            />
+          </React.Fragment>
         ) : (
           // User is not signed in
-          <>
-            {console.log('AppContent - Rendering auth screens for unauthenticated user')}
+          <React.Fragment>
             <Stack.Screen 
               name="Login" 
               component={require('./screens/auth/LoginScreen').default} 
@@ -75,7 +108,7 @@ const AppContent = () => {
               component={require('./screens/auth/ForgotPasswordScreen').default} 
               options={{ title: 'Reset Password' }}
             />
-          </>
+          </React.Fragment>
         )}
       </Stack.Navigator>
     </NavigationContainer>

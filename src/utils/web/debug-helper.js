@@ -96,21 +96,20 @@ export const checkAsyncStorage = async () => {
   }
 };
 
-// Function to check component rendering
+// Function to check component rendering (simplified version without testing-library)
 export const checkComponentRendering = (component) => {
   try {
     const React = require('react');
-    const { render } = require('@testing-library/react');
     
     console.log('Component rendering check:');
     console.log('- Component exists:', !!component);
     
     if (component) {
-      const result = render(React.createElement(component));
-      console.log('- Component rendered successfully');
+      // Just check if the component can be created as an element
+      const element = React.createElement(component);
+      console.log('- Component element created successfully');
       return {
-        isRenderable: true,
-        renderResult: result
+        isRenderable: !!element,
       };
     }
     

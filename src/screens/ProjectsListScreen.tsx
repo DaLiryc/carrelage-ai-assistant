@@ -4,25 +4,31 @@ import {
   Text, 
   StyleSheet, 
   TouchableOpacity, 
-  FlatList, 
-  TextInput,
+  FlatList as RNFlatList, 
+  TextInput as RNTextInput,
   ActivityIndicator,
   Alert
 } from 'react-native';
 import { StackNavigationProp } from '@react-navigation/stack';
+import { RouteProp } from '@react-navigation/native';
 import { getAllProjects, ProjectData, isRectangularDimensions } from '../utils/storage/StorageUtils';
+import { useLogger } from '../utils/Logger';
+import { Ionicons } from '@expo/vector-icons';
 
 type RootStackParamList = {
   Home: undefined;
   ProjectDetail: { projectId: string };
-  ProjectsList: undefined;
+  ProjectsList: { purpose?: 'export' };
+  Export: { projectId: string };
 };
 
 type ProjectsListScreenProps = {
   navigation: StackNavigationProp<RootStackParamList, 'ProjectsList'>;
+  route: RouteProp<RootStackParamList, 'ProjectsList'>;
 };
 
-const ProjectsListScreen: React.FC<ProjectsListScreenProps> = ({ navigation }) => {
+const ProjectsListScreen: React.FC<ProjectsListScreenProps> = ({ navigation, route }) => {
+  const logger = useLogger('ProjectsListScreen');
   const [projects, setProjects] = useState<ProjectData[]>([]);
   const [filteredProjects, setFilteredProjects] = useState<ProjectData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,17 +36,26 @@ const ProjectsListScreen: React.FC<ProjectsListScreenProps> = ({ navigation }) =
   const [sortBy, setSortBy] = useState<'name' | 'date' | 'area'>('date');
   const [filterType, setFilterType] = useState<'all' | 'rectangular' | 'irregular'>('all');
   
+  // Check if we're in export mode
+  const isExportMode = route.params?.purpose === 'export';
+  
   useEffect(() => {
+    // Log screen mount with purpose
+    logger.log(`Projects List Screen mounted${isExportMode ? ' for export' : ''}`);
+    
     // Load projects when the screen is focused
-    const unsubscribe = navigation.addListener('focus', () => {
+    const unsubscribeFocus = navigation.addListener('focus', () => {
       loadProjects();
     });
     
     // Initial load
     loadProjects();
     
-    return unsubscribe;
-  }, [navigation]);
+    return () => {
+      unsubscribeFocus();
+      logger.log('Projects List Screen unmounted');
+    };
+  }, [navigation, isExportMode]);
   
   useEffect(() => {
     // Apply filters and sorting whenever projects, search query, sort, or filter changes
@@ -128,10 +143,20 @@ const ProjectsListScreen: React.FC<ProjectsListScreenProps> = ({ navigation }) =
       statusColor = '#FF9800'; // Orange for configured
     }
     
+    const handleProjectPress = () => {
+      if (isExportMode) {
+        logger.log(`Selected project for export: ${item.id}`);
+        navigation.navigate('Export', { projectId: item.id });
+      } else {
+        logger.log(`Selected project for viewing: ${item.id}`);
+        navigation.navigate('ProjectDetail', { projectId: item.id });
+      }
+    };
+    
     return (
       <TouchableOpacity 
         style={styles.projectCard}
-        onPress={() => navigation.navigate('ProjectDetail', { projectId: item.id })}
+        onPress={handleProjectPress}
       >
         <View style={styles.projectHeader}>
           <Text style={styles.projectTitle}>{item.name}</Text>
@@ -149,6 +174,13 @@ const ProjectsListScreen: React.FC<ProjectsListScreenProps> = ({ navigation }) =
         <Text style={styles.projectDate}>
           Last updated: {formatDate(item.updatedAt)}
         </Text>
+        
+        {isExportMode && (
+          <View style={styles.exportIndicator}>
+            <Ionicons name="share-outline" size={18} color="#2196F3" />
+            <Text style={styles.exportText}>Tap to export</Text>
+          </View>
+        )}
       </TouchableOpacity>
     );
   };
@@ -187,8 +219,21 @@ const ProjectsListScreen: React.FC<ProjectsListScreenProps> = ({ navigation }) =
   
   return (
     <View style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity 
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
+          <Ionicons name="arrow-back" size={24} color="#2196F3" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>
+          {isExportMode ? 'Select Project to Export' : 'Your Projects'}
+        </Text>
+        <View style={styles.headerRight} />
+      </View>
+      
       <View style={styles.searchContainer}>
-        <TextInput
+        <RNTextInput
           style={styles.searchInput}
           placeholder="Search projects..."
           value={searchQuery}
@@ -282,11 +327,11 @@ const ProjectsListScreen: React.FC<ProjectsListScreenProps> = ({ navigation }) =
         </View>
       </View>
       
-      <FlatList
+      <RNFlatList
         data={filteredProjects}
         renderItem={renderProjectItem}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContainer}
+        keyExtractor={(item: ProjectData) => item.id}
+        contentContainerStyle={styles.listContent}
         ListEmptyComponent={renderEmptyList}
       />
     </View>
@@ -297,6 +342,26 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f5f5f5',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+  },
+  backButton: {
+    padding: 8,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  headerRight: {
+    width: 40, // Same width as back button for alignment
   },
   searchContainer: {
     padding: 16,
@@ -345,7 +410,7 @@ const styles = StyleSheet.create({
   filterButtonTextActive: {
     color: 'white',
   },
-  listContainer: {
+  listContent: {
     padding: 16,
     paddingBottom: 32,
   },
@@ -418,6 +483,16 @@ const styles = StyleSheet.create({
   createButtonText: {
     color: 'white',
     fontWeight: 'bold',
+  },
+  exportIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  exportText: {
+    marginLeft: 4,
+    fontSize: 14,
+    color: '#2196F3',
   },
 });
 

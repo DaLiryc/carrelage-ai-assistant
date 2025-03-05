@@ -1,0 +1,13 @@
+---
+description: Rules for all tasks in this project
+globs: 
+alwaysApply: false
+---
+
+# Your rule content
+
+- Always remember that the endgoal is to be able to ship a webapp, Android & iOS app, try to do what is the best compromise for the three to work and be easy to maintain and update
+
+- Always add a comment at the top of each file to describe what it is used for
+
+- Always log changes in corresponding .md files, try to not create a new .md and find the most appropriate one if it already exists
