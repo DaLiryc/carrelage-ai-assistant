@@ -1,7 +1,6 @@
 import React from 'react';
-import { View, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView, Text as RNText } from 'react-native';
 import { Card, Title, Text } from 'react-native-paper';
-import { Ionicons } from '@expo/vector-icons';
 import { TilePattern } from '../../types/tileConfig';
 
 interface PatternOption {
@@ -16,31 +15,31 @@ const PATTERN_OPTIONS: PatternOption[] = [
     value: 'grid',
     label: 'Grid',
     description: 'Traditional grid pattern with aligned tiles',
-    icon: 'grid-outline',
+    icon: '⊞',  // Unicode grid symbol
   },
   {
     value: 'diagonal',
     label: 'Diagonal',
     description: '45-degree rotated grid pattern',
-    icon: 'diamond-outline',
+    icon: '◇',  // Unicode diamond symbol
   },
   {
     value: 'herringbone',
     label: 'Herringbone',
     description: 'Classic V-shaped pattern',
-    icon: 'chevron-up-outline',
+    icon: '∧',  // Unicode wedge symbol
   },
   {
     value: 'brick',
     label: 'Brick',
     description: 'Offset pattern similar to brickwork',
-    icon: 'reorder-three-outline',
+    icon: '≡',  // Unicode identical to symbol
   },
   {
     value: 'basketweave',
     label: 'Basketweave',
     description: 'Interwoven pattern resembling a basket',
-    icon: 'apps-outline',
+    icon: '▦',  // Unicode pattern symbol
   },
 ];
 
@@ -71,7 +70,7 @@ const PatternSelector: React.FC<PatternSelectorProps> = ({
             onPress={() => onSelectPattern(pattern.value)}
           >
             <Card.Content style={styles.cardContent}>
-              <Ionicons name={pattern.icon as any} size={32} color="#000" />
+              <RNText style={styles.icon}>{pattern.icon}</RNText>
               <Title style={styles.patternTitle}>{pattern.label}</Title>
               <Text style={styles.description}>{pattern.description}</Text>
             </Card.Content>
@@ -113,6 +112,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textAlign: 'center',
     color: '#666',
+  },
+  icon: {
+    fontSize: 32,
+    marginBottom: 8,
   },
 });
 
