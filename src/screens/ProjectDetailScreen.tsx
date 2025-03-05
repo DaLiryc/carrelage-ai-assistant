@@ -22,7 +22,7 @@ import {
 type RootStackParamList = {
   Home: undefined;
   ProjectDetail: { projectId: string };
-  Measurement: undefined;
+  Measurements: undefined;
   TileConfig: { projectId: string };
   Preview: { projectId: string };
 };
@@ -295,7 +295,7 @@ const ProjectDetailScreen: React.FC<ProjectDetailScreenProps> = ({ navigation, r
         
         <TouchableOpacity
           style={styles.actionButton}
-          onPress={() => navigation.navigate('Measurement')}
+          onPress={() => navigation.navigate('Measurements')}
         >
           <Text style={styles.actionButtonText}>Edit Measurements</Text>
         </TouchableOpacity>

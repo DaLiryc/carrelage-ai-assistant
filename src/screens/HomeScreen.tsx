@@ -82,7 +82,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       
       // Navigate to measurement screen with project ID
       logger.log(`Created project: ${project.name} (${project.id})`);
-      navigation.navigate('Measurement', { projectId: project.id });
+      navigation.navigate('Measurements', { projectId: project.id });
       
       // Reset project name for next time
       setProjectName('');

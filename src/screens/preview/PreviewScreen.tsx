@@ -7,7 +7,8 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
-  Platform
+  Platform,
+  Dimensions
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -17,6 +18,7 @@ import Button from '../../components/shared/Button';
 import { useLogger } from '../../utils/Logger';
 import theme from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
+import TilePreview from '../../components/tile/TilePreview';
 
 type PreviewScreenProps = {
   navigation: StackNavigationProp<RootStackParamList, 'Preview'>;
@@ -28,36 +30,31 @@ type PreviewScreenProps = {
  */
 const PreviewScreen: React.FC<PreviewScreenProps> = ({ navigation, route }) => {
   const logger = useLogger('PreviewScreen');
-  const { projectId } = route.params;
+  const { config } = route.params;
   const [isLoading, setIsLoading] = useState(true);
+  const [previewWidth, setPreviewWidth] = useState(300);
+  const [previewHeight, setPreviewHeight] = useState(300);
 
   useEffect(() => {
     logger.log('Preview Screen mounted');
-    logger.log('Project ID:', projectId);
+    logger.log('Config:', config);
     
-    // Load project data
-    loadProjectData();
+    // Simulate loading for a brief moment
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, 500);
     
     return () => {
+      clearTimeout(timer);
       logger.log('Preview Screen unmounted');
     };
-  }, [projectId]);
+  }, [config]);
 
-  const loadProjectData = async () => {
-    try {
-      setIsLoading(true);
-      // TODO: Load project data from storage
-      logger.log('Loading project data for preview:', projectId);
-      
-      // Simulate loading for now
-      setTimeout(() => {
-        setIsLoading(false);
-      }, 1500);
-    } catch (error: any) {
-      logger.error(`Error loading project data: ${error.message}`);
-      Alert.alert('Error', 'Failed to load project data. Please try again.');
-      setIsLoading(false);
-    }
+  // Handle preview container size measurement
+  const onPreviewContainerLayout = (event: any) => {
+    const { width, height } = event.nativeEvent.layout;
+    setPreviewWidth(width - 32); // Subtract padding
+    setPreviewHeight(height - 32); // Subtract padding
   };
 
   const handleBack = () => {
@@ -65,12 +62,13 @@ const PreviewScreen: React.FC<PreviewScreenProps> = ({ navigation, route }) => {
   };
 
   const handleContinue = () => {
-    navigation.navigate('CuttingGuide', { projectId });
+    // Navigate to cutting guide with the current config
+    navigation.navigate('CuttingGuide', { projectId: 'temp' });
   };
 
   const handleAdjustLayout = () => {
     // Navigate back to tile configuration
-    navigation.navigate('TileConfig', { projectId });
+    navigation.goBack();
   };
 
   return (
@@ -100,18 +98,35 @@ const PreviewScreen: React.FC<PreviewScreenProps> = ({ navigation, route }) => {
           ) : (
             <>
               {/* Preview Canvas */}
-              <View style={styles.previewContainer}>
-                <Text style={styles.previewPlaceholder}>
-                  Layout Preview
-                </Text>
-                {/* TODO: Implement actual layout preview canvas */}
+              <View 
+                style={styles.previewContainer}
+                onLayout={onPreviewContainerLayout}
+              >
+                <TilePreview 
+                  config={config}
+                  width={previewWidth}
+                  height={previewHeight}
+                />
               </View>
               
               {/* Controls */}
               <View style={styles.controlsContainer}>
                 <Text style={styles.sectionTitle}>Layout Options</Text>
                 
-                {/* TODO: Add layout adjustment controls */}
+                <View style={styles.configSummary}>
+                  <Text style={styles.configItem}>
+                    <Text style={styles.configLabel}>Pattern: </Text>
+                    {config.pattern.charAt(0).toUpperCase() + config.pattern.slice(1)}
+                  </Text>
+                  <Text style={styles.configItem}>
+                    <Text style={styles.configLabel}>Tile Size: </Text>
+                    {config.tileWidth} × {config.tileHeight} cm
+                  </Text>
+                  <Text style={styles.configItem}>
+                    <Text style={styles.configLabel}>Grout Width: </Text>
+                    {config.groutWidth} mm
+                  </Text>
+                </View>
                 
                 <View style={styles.buttonContainer}>
                   <Button
@@ -209,10 +224,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: theme.colors.border,
+    padding: 16,
   },
-  previewPlaceholder: {
-    fontSize: theme.typography.fontSize.lg,
-    color: theme.colors.textSecondary,
+  configSummary: {
+    marginVertical: theme.spacing.md,
+    padding: theme.spacing.md,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.borderRadius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  configItem: {
+    fontSize: theme.typography.fontSize.md,
+    marginBottom: theme.spacing.sm,
+    color: theme.colors.text,
+  },
+  configLabel: {
+    fontWeight: 'bold',
   },
   controlsContainer: {
     flex: 1,

@@ -8,6 +8,8 @@ import RegisterScreen from '../screens/auth/RegisterScreen';
 import HomeScreen from '../screens/HomeScreen';
 import MeasurementsScreen from '../screens/MeasurementsScreen';
 import TileConfigScreen from '../screens/TileConfigScreen';
+import PreviewScreen from '../screens/preview/PreviewScreen';
+import CuttingGuideScreen from '../screens/preview/CuttingGuideScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -46,6 +48,16 @@ const AppNavigator: React.FC = () => {
         name="TileConfig"
         component={TileConfigScreen}
         options={{ title: 'Tile Configuration' }}
+      />
+      <Stack.Screen
+        name="Preview"
+        component={PreviewScreen}
+        options={{ title: 'Layout Preview' }}
+      />
+      <Stack.Screen
+        name="CuttingGuide"
+        component={CuttingGuideScreen}
+        options={{ title: 'Cutting Guide' }}
       />
     </Stack.Navigator>
   );

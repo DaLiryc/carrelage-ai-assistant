@@ -54,13 +54,13 @@ const AppContent = () => {
               options={{ title: 'Project Details' }}
             />
             <Stack.Screen 
-              name="Measurement" 
+              name="Measurements" 
               component={require('./screens/measurement/MeasurementScreen').default} 
               options={{ title: 'Room Measurements' }}
             />
             <Stack.Screen 
               name="TileConfig" 
-              component={require('./screens/tileconfig/TileConfigScreen').default} 
+              component={require('./screens/TileConfigScreen').default} 
               options={{ title: 'Tile Configuration' }}
             />
             <Stack.Screen 

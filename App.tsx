@@ -11,15 +11,15 @@ import HomeScreen from './src/screens/HomeScreen';
 import LoginScreen from './src/screens/auth/LoginScreen';
 import RegisterScreen from './src/screens/auth/RegisterScreen';
 import ForgotPasswordScreen from './src/screens/auth/ForgotPasswordScreen';
-import ProjectsListScreen from './src/screens/projects/ProjectsListScreen';
-import ProjectDetailScreen from './src/screens/projects/ProjectDetailScreen';
+import ProjectsListScreen from './src/screens/ProjectsListScreen';
+import ProjectDetailScreen from './src/screens/ProjectDetailScreen';
 import MeasurementScreen from './src/screens/measurement/MeasurementScreen';
-import TileConfigScreen from './src/screens/tileconfig/TileConfigScreen';
+import TileConfigScreen from './src/screens/TileConfigScreen';
 import PreviewScreen from './src/screens/preview/PreviewScreen';
 import CuttingGuideScreen from './src/screens/cuttingguide/CuttingGuideScreen';
 import MaterialEstimateScreen from './src/screens/materialestimate/MaterialEstimateScreen';
 import ExportScreen from './src/screens/export/ExportScreen';
-import HelpScreen from './src/screens/help/HelpScreen';
+import HelpScreen from './src/screens/HelpScreen';
 
 // Import debug components
 import DebugPanel from './src/components/debug/DebugPanel';
@@ -61,7 +61,7 @@ const AppNavigator = () => {
               <Stack.Screen name="Home" component={HomeScreen} />
               <Stack.Screen name="ProjectsList" component={ProjectsListScreen} />
               <Stack.Screen name="ProjectDetail" component={ProjectDetailScreen} />
-              <Stack.Screen name="Measurement" component={MeasurementScreen} />
+              <Stack.Screen name="Measurements" component={MeasurementScreen} />
               <Stack.Screen name="TileConfig" component={TileConfigScreen} />
               <Stack.Screen name="Preview" component={PreviewScreen} />
               <Stack.Screen name="CuttingGuide" component={CuttingGuideScreen} />

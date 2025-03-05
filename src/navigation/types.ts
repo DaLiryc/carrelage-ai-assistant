@@ -13,6 +13,7 @@ export type RootStackParamList = {
   
   // Main routes
   Home: undefined;
+  ProjectsList: undefined;
   ProjectDetail: { projectId: string };
   Measurements: { projectName?: string };
   TileConfig: undefined;
@@ -21,4 +22,6 @@ export type RootStackParamList = {
   };
   CuttingGuide: { projectId: string };
   MaterialEstimate: { projectId: string };
+  Export: { projectId: string };
+  Help: undefined;
 }; 

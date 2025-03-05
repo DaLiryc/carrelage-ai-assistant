@@ -8,8 +8,8 @@ import theme from '../../utils/theme';
 import { getProjectById, updateProjectMeasurements } from '../../utils/ProjectService';
 import { useLogger } from '../../utils/Logger';
 
-type MeasurementScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Measurement'>;
-type MeasurementScreenRouteProp = RouteProp<RootStackParamList, 'Measurement'>;
+type MeasurementScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Measurements'>;
+type MeasurementScreenRouteProp = RouteProp<RootStackParamList, 'Measurements'>;
 
 interface MeasurementScreenProps {
   navigation: MeasurementScreenNavigationProp;
@@ -17,8 +17,8 @@ interface MeasurementScreenProps {
 }
 
 export enum MeasurementUnit {
-  METERS = 'meters',
-  FEET = 'feet',
+  CM = 'cm',
+  INCHES = 'inches',
 }
 
 export enum RoomShape {
@@ -29,19 +29,19 @@ export enum RoomShape {
 }
 
 interface RoomMeasurement {
-  width: string;
-  length: string;
-  height: string;
+  roomWidth: string;
+  roomLength: string;
+  height?: string;
   unit: MeasurementUnit;
-  shape: RoomShape;
+  shape?: RoomShape;
   // L-shaped room additional measurements
   extensionWidth?: string;
   extensionLength?: string;
 }
 
 interface ValidationErrors {
-  width?: string;
-  length?: string;
+  roomWidth?: string;
+  roomLength?: string;
   height?: string;
   extensionWidth?: string;
   extensionLength?: string;
@@ -49,60 +49,51 @@ interface ValidationErrors {
 
 const MeasurementScreen: React.FC<MeasurementScreenProps> = ({ navigation, route }) => {
   const logger = useLogger('MeasurementScreen');
-  const { projectId } = route.params;
+  const projectName = route.params?.projectName || 'New Project';
+  const [projectId, setProjectId] = useState<string>('');
   
   const [measurements, setMeasurements] = useState<RoomMeasurement>({
-    width: '',
-    length: '',
+    roomWidth: '',
+    roomLength: '',
     height: '',
-    unit: MeasurementUnit.METERS,
+    unit: MeasurementUnit.CM,
     shape: RoomShape.RECTANGLE,
   });
   
   const [errors, setErrors] = useState<ValidationErrors>({});
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
-  const [projectName, setProjectName] = useState<string>('');
 
   useEffect(() => {
     const loadProject = async (): Promise<void> => {
-      setIsLoading(true);
-      try {
-        if (!projectId) {
-          logger.error('No project ID provided');
-          Alert.alert('Error', 'No project ID provided');
-          navigation.goBack();
-          return;
+      if (projectId) {
+        setIsLoading(true);
+        try {
+          const project = await getProjectById(projectId);
+          
+          if (!project) {
+            logger.error(`Project not found: ${projectId}`);
+            Alert.alert('Error', 'Project not found');
+            navigation.goBack();
+            return;
+          }
+          
+          if (project.measurements) {
+            setMeasurements({
+              roomWidth: project.measurements.roomWidth.toString() || '',
+              roomLength: project.measurements.roomLength.toString() || '',
+              height: '',
+              unit: project.measurements.unit || MeasurementUnit.CM,
+              shape: RoomShape.RECTANGLE,
+            });
+          }
+        } catch (error) {
+          const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+          logger.error(`Error loading project: ${errorMessage}`);
+          Alert.alert('Error', 'Failed to load project data');
+        } finally {
+          setIsLoading(false);
         }
-
-        const project = await getProjectById(projectId);
-        
-        if (!project) {
-          logger.error(`Project not found: ${projectId}`);
-          Alert.alert('Error', 'Project not found');
-          navigation.goBack();
-          return;
-        }
-
-        setProjectName(project.name || 'Unnamed Project');
-        
-        if (project.measurements) {
-          setMeasurements({
-            width: project.measurements.width || '',
-            length: project.measurements.length || '',
-            height: project.measurements.height || '',
-            unit: project.measurements.unit || MeasurementUnit.METERS,
-            shape: project.measurements.shape || RoomShape.RECTANGLE,
-            extensionWidth: project.measurements.extensionWidth || '',
-            extensionLength: project.measurements.extensionLength || '',
-          });
-        }
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-        logger.error(`Error loading project: ${errorMessage}`);
-        Alert.alert('Error', 'Failed to load project data');
-      } finally {
-        setIsLoading(false);
       }
     };
 
@@ -121,8 +112,8 @@ const MeasurementScreen: React.FC<MeasurementScreenProps> = ({ navigation, route
   const handleUnitChange = (newUnit: MeasurementUnit): void => {
     if (measurements.unit === newUnit) return;
 
-    const conversionFactor = newUnit === MeasurementUnit.METERS ? 0.3048 : 3.28084;
-    const inverse = newUnit === MeasurementUnit.METERS ? false : true;
+    const conversionFactor = newUnit === MeasurementUnit.CM ? 2.54 : 0.3937;
+    const inverse = newUnit === MeasurementUnit.CM ? false : true;
 
     const convertValue = (value: string): string => {
       if (!value) return '';
@@ -135,11 +126,11 @@ const MeasurementScreen: React.FC<MeasurementScreenProps> = ({ navigation, route
 
     setMeasurements((prev) => ({
       ...prev,
-      width: convertValue(prev.width),
-      length: convertValue(prev.length),
-      height: convertValue(prev.height),
-      extensionWidth: convertValue(prev.extensionWidth || ''),
-      extensionLength: convertValue(prev.extensionLength || ''),
+      roomWidth: convertValue(prev.roomWidth),
+      roomLength: convertValue(prev.roomLength),
+      height: prev.height ? convertValue(prev.height) : '',
+      extensionWidth: prev.extensionWidth ? convertValue(prev.extensionWidth) : '',
+      extensionLength: prev.extensionLength ? convertValue(prev.extensionLength) : '',
       unit: newUnit,
     }));
   };
@@ -161,12 +152,8 @@ const MeasurementScreen: React.FC<MeasurementScreenProps> = ({ navigation, route
       return true;
     };
 
-    isValid = validateDimension(measurements.width, 'width') && isValid;
-    isValid = validateDimension(measurements.length, 'length') && isValid;
-
-    if (measurements.height) {
-      isValid = validateDimension(measurements.height, 'height') && isValid;
-    }
+    isValid = validateDimension(measurements.roomWidth, 'roomWidth') && isValid;
+    isValid = validateDimension(measurements.roomLength, 'roomLength') && isValid;
 
     if (measurements.shape === RoomShape.L_SHAPED) {
       isValid = validateDimension(measurements.extensionWidth || '', 'extensionWidth') && isValid;
@@ -178,8 +165,8 @@ const MeasurementScreen: React.FC<MeasurementScreenProps> = ({ navigation, route
   };
 
   const calculateArea = useCallback((): string => {
-    const width = parseFloat(measurements.width);
-    const length = parseFloat(measurements.length);
+    const width = parseFloat(measurements.roomWidth);
+    const length = parseFloat(measurements.roomLength);
     
     if (isNaN(width) || isNaN(length)) return '0';
     
@@ -204,9 +191,22 @@ const MeasurementScreen: React.FC<MeasurementScreenProps> = ({ navigation, route
 
     setIsSaving(true);
     try {
-      await updateProjectMeasurements(projectId, measurements);
-      logger.info(`Saved measurements for project ${projectId}`);
-      navigation.navigate('TileConfig', { projectId });
+      // Convert string measurements to numbers for saving
+      const measurementsToSave = {
+        roomWidth: parseFloat(measurements.roomWidth),
+        roomLength: parseFloat(measurements.roomLength),
+        unit: measurements.unit
+      };
+      
+      if (projectId) {
+        await updateProjectMeasurements(projectId, measurementsToSave);
+        logger.info(`Saved measurements for project ${projectId}`);
+        navigation.navigate('TileConfig');
+      } else {
+        // If we don't have a project ID, just navigate to TileConfig
+        logger.info('No project ID available, navigating to TileConfig');
+        navigation.navigate('TileConfig');
+      }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       logger.error(`Error saving measurements: ${errorMessage}`);
@@ -253,14 +253,14 @@ const MeasurementScreen: React.FC<MeasurementScreenProps> = ({ navigation, route
             >
               <View style={styles.radioContainer}>
                 <RadioButton.Item
-                  label="Meters"
-                  value={MeasurementUnit.METERS}
+                  label="Centimeters"
+                  value={MeasurementUnit.CM}
                   position="leading"
                   style={styles.radioButton}
                 />
                 <RadioButton.Item
-                  label="Feet"
-                  value={MeasurementUnit.FEET}
+                  label="Inches"
+                  value={MeasurementUnit.INCHES}
                   position="leading"
                   style={styles.radioButton}
                 />
@@ -270,31 +270,31 @@ const MeasurementScreen: React.FC<MeasurementScreenProps> = ({ navigation, route
 
           <View style={styles.inputContainer}>
             <TextInput
-              label={`Room Width (${measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'})`}
-              value={measurements.width}
-              onChangeText={(value) => handleMeasurementChange('width', value)}
+              label={`Room Width (${measurements.unit === MeasurementUnit.CM ? 'cm' : 'inches'})`}
+              value={measurements.roomWidth}
+              onChangeText={(value) => handleMeasurementChange('roomWidth', value)}
               keyboardType="numeric"
               style={styles.input}
               mode="outlined"
-              error={!!errors.width}
-              helperText={errors.width}
-              right={<TextInput.Affix text={measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'} />}
+              error={!!errors.roomWidth}
+              helperText={errors.roomWidth}
+              right={<TextInput.Affix text={measurements.unit === MeasurementUnit.CM ? 'cm' : 'inches'} />}
             />
 
             <TextInput
-              label={`Room Length (${measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'})`}
-              value={measurements.length}
-              onChangeText={(value) => handleMeasurementChange('length', value)}
+              label={`Room Length (${measurements.unit === MeasurementUnit.CM ? 'cm' : 'inches'})`}
+              value={measurements.roomLength}
+              onChangeText={(value) => handleMeasurementChange('roomLength', value)}
               keyboardType="numeric"
               style={styles.input}
               mode="outlined"
-              error={!!errors.length}
-              helperText={errors.length}
-              right={<TextInput.Affix text={measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'} />}
+              error={!!errors.roomLength}
+              helperText={errors.roomLength}
+              right={<TextInput.Affix text={measurements.unit === MeasurementUnit.CM ? 'cm' : 'inches'} />}
             />
 
             <TextInput
-              label={`Room Height (optional) (${measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'})`}
+              label={`Room Height (optional) (${measurements.unit === MeasurementUnit.CM ? 'cm' : 'inches'})`}
               value={measurements.height}
               onChangeText={(value) => handleMeasurementChange('height', value)}
               keyboardType="numeric"
@@ -302,14 +302,14 @@ const MeasurementScreen: React.FC<MeasurementScreenProps> = ({ navigation, route
               mode="outlined"
               error={!!errors.height}
               helperText={errors.height}
-              right={<TextInput.Affix text={measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'} />}
+              right={<TextInput.Affix text={measurements.unit === MeasurementUnit.CM ? 'cm' : 'inches'} />}
             />
 
             {measurements.shape === RoomShape.L_SHAPED && (
               <View style={styles.extensionContainer}>
                 <Title style={styles.sectionTitle}>L-Extension Measurements</Title>
                 <TextInput
-                  label={`Extension Width (${measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'})`}
+                  label={`Extension Width (${measurements.unit === MeasurementUnit.CM ? 'cm' : 'inches'})`}
                   value={measurements.extensionWidth}
                   onChangeText={(value) => handleMeasurementChange('extensionWidth', value)}
                   keyboardType="numeric"
@@ -317,10 +317,10 @@ const MeasurementScreen: React.FC<MeasurementScreenProps> = ({ navigation, route
                   mode="outlined"
                   error={!!errors.extensionWidth}
                   helperText={errors.extensionWidth}
-                  right={<TextInput.Affix text={measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'} />}
+                  right={<TextInput.Affix text={measurements.unit === MeasurementUnit.CM ? 'cm' : 'inches'} />}
                 />
                 <TextInput
-                  label={`Extension Length (${measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'})`}
+                  label={`Extension Length (${measurements.unit === MeasurementUnit.CM ? 'cm' : 'inches'})`}
                   value={measurements.extensionLength}
                   onChangeText={(value) => handleMeasurementChange('extensionLength', value)}
                   keyboardType="numeric"
@@ -328,7 +328,7 @@ const MeasurementScreen: React.FC<MeasurementScreenProps> = ({ navigation, route
                   mode="outlined"
                   error={!!errors.extensionLength}
                   helperText={errors.extensionLength}
-                  right={<TextInput.Affix text={measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'} />}
+                  right={<TextInput.Affix text={measurements.unit === MeasurementUnit.CM ? 'cm' : 'inches'} />}
                 />
               </View>
             )}
@@ -336,28 +336,28 @@ const MeasurementScreen: React.FC<MeasurementScreenProps> = ({ navigation, route
 
           <View style={styles.previewContainer}>
             <Title style={styles.sectionTitle}>Room Overview</Title>
-            <Paragraph>Total Area: {calculateArea()} {measurements.unit === MeasurementUnit.METERS ? 'm²' : 'ft²'}</Paragraph>
-            {!!measurements.width && !!measurements.length && (
+            <Paragraph>Total Area: {calculateArea()} {measurements.unit === MeasurementUnit.CM ? 'cm²' : 'in²'}</Paragraph>
+            {!!measurements.roomWidth && !!measurements.roomLength && (
               <View style={[
                 styles.roomPreview,
                 measurements.shape === RoomShape.L_SHAPED && styles.lShapedPreview,
                 {
-                  aspectRatio: parseFloat(measurements.width) / parseFloat(measurements.length) || 1,
+                  aspectRatio: parseFloat(measurements.roomWidth) / parseFloat(measurements.roomLength) || 1,
                 }
               ]}>
                 <Paragraph style={styles.previewWidth}>
-                  {measurements.width} {measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'}
+                  {measurements.roomWidth} {measurements.unit === MeasurementUnit.CM ? 'cm' : 'inches'}
                 </Paragraph>
                 <Paragraph style={styles.previewLength}>
-                  {measurements.length} {measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'}
+                  {measurements.roomLength} {measurements.unit === MeasurementUnit.CM ? 'cm' : 'inches'}
                 </Paragraph>
                 {measurements.shape === RoomShape.L_SHAPED && measurements.extensionWidth && measurements.extensionLength && (
                   <View style={styles.extensionPreview}>
                     <Paragraph style={styles.previewExtensionWidth}>
-                      {measurements.extensionWidth} {measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'}
+                      {measurements.extensionWidth} {measurements.unit === MeasurementUnit.CM ? 'cm' : 'inches'}
                     </Paragraph>
                     <Paragraph style={styles.previewExtensionLength}>
-                      {measurements.extensionLength} {measurements.unit === MeasurementUnit.METERS ? 'm' : 'ft'}
+                      {measurements.extensionLength} {measurements.unit === MeasurementUnit.CM ? 'cm' : 'inches'}
                     </Paragraph>
                   </View>
                 )}
