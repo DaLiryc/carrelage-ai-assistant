@@ -133,7 +133,7 @@ const MeasurementsScreen: React.FC<MeasurementsScreenProps> = ({ navigation, rou
       };
       
       logger.log(`Continuing to Tile Configuration with measurements: ${JSON.stringify(measurements)}`);
-      navigation.navigate('TileConfiguration', { measurements });
+      navigation.navigate('TileConfig');
     }
   };
   

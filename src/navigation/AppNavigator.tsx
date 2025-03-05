@@ -1,0 +1,54 @@
+import React from 'react';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { RootStackParamList } from './types';
+
+// Import screens
+import LoginScreen from '../screens/auth/LoginScreen';
+import RegisterScreen from '../screens/auth/RegisterScreen';
+import HomeScreen from '../screens/HomeScreen';
+import MeasurementsScreen from '../screens/MeasurementsScreen';
+import TileConfigScreen from '../screens/TileConfigScreen';
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
+
+const AppNavigator: React.FC = () => {
+  return (
+    <Stack.Navigator
+      initialRouteName="Login"
+      screenOptions={{
+        headerShown: true,
+      }}
+    >
+      {/* Auth routes */}
+      <Stack.Screen
+        name="Login"
+        component={LoginScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="Register"
+        component={RegisterScreen}
+        options={{ headerShown: false }}
+      />
+
+      {/* Main routes */}
+      <Stack.Screen
+        name="Home"
+        component={HomeScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="Measurements"
+        component={MeasurementsScreen}
+        options={{ title: 'Room Measurements' }}
+      />
+      <Stack.Screen
+        name="TileConfig"
+        component={TileConfigScreen}
+        options={{ title: 'Tile Configuration' }}
+      />
+    </Stack.Navigator>
+  );
+};
+
+export default AppNavigator; 
