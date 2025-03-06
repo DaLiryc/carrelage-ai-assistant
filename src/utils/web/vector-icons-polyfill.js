@@ -27,13 +27,32 @@ const materialCommunityIconsGlyphs = {
   'arrow-right': '󰁔',
 };
 
+// Define common glyphs for Ionicons as a fallback
+const ioniconsGlyphs = {
+  'arrow-back': '←',
+  'arrow-forward': '→',
+  'arrow-up': '↑',
+  'arrow-down': '↓',
+  'add': '+',
+  'remove': '-',
+  'close': '×',
+  'checkmark': '✓',
+  'menu': '☰',
+  'settings': '⚙',
+  'search': '🔍',
+  'home': '🏠',
+  'information-circle': 'ℹ',
+  'alert-circle': '⚠',
+  'help-circle': '?',
+};
+
 // Create a basic icon component that renders the icon name or a fallback character
 const createIconSet = (glyphMap, fontFamily) => {
-  const resolvedGlyphMap = glyphMap || materialCommunityIconsGlyphs;
+  const defaultGlyphMap = glyphMap || materialCommunityIconsGlyphs;
   
   const Icon = ({ name, size, color, style, ...props }) => {
     // Use the glyph from the map or the name itself as fallback
-    const glyph = resolvedGlyphMap[name] || name;
+    const glyph = defaultGlyphMap[name] || name;
     
     return (
       <Text
@@ -60,7 +79,7 @@ const createIconSet = (glyphMap, fontFamily) => {
   };
 
   Icon.Button = ({ children, name, color, size, style, onPress, ...props }) => {
-    const glyph = resolvedGlyphMap[name] || name;
+    const glyph = defaultGlyphMap[name] || name;
     
     return (
       <Text
@@ -86,7 +105,7 @@ const createIconSet = (glyphMap, fontFamily) => {
   };
 
   // Add glyphMap to Icon for compatibility
-  Icon.glyphMap = resolvedGlyphMap;
+  Icon.glyphMap = defaultGlyphMap;
 
   return Icon;
 };
@@ -109,7 +128,7 @@ export default createIconSet;
 // Create implementations for common icon sets
 export const MaterialCommunityIcons = createIconSet(materialCommunityIconsGlyphs, 'Material Community Icons');
 export const MaterialIcons = createIconSet(null, 'Material Icons');
-export const Ionicons = createIconSet(null, 'Ionicons');
+export const Ionicons = createIconSet(ioniconsGlyphs, 'Ionicons');
 export const FontAwesome = createIconSet(null, 'FontAwesome');
 export const FontAwesome5 = createIconSet(null, 'FontAwesome5');
 export const Feather = createIconSet(null, 'Feather');

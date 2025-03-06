@@ -17,8 +17,10 @@ import { RootStackParamList } from '../../navigation/types';
 import Button from '../../components/shared/Button';
 import { useLogger } from '../../utils/Logger';
 import theme from '../../utils/theme';
+// Only import Ionicons on native platforms
 import { Ionicons } from '@expo/vector-icons';
 import TilePreview from '../../components/tile/TilePreview';
+import { TileConfig } from '../../types/tileConfig';
 
 type PreviewScreenProps = {
   navigation: StackNavigationProp<RootStackParamList, 'Preview'>;
@@ -30,25 +32,64 @@ type PreviewScreenProps = {
  */
 const PreviewScreen: React.FC<PreviewScreenProps> = ({ navigation, route }) => {
   const logger = useLogger('PreviewScreen');
-  const { config } = route.params;
+  // Handle both cases: receiving config directly or projectId
+  const routeParams = route.params as any; // Type assertion to handle both cases
+  const [config, setConfig] = useState<TileConfig | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [previewWidth, setPreviewWidth] = useState(300);
   const [previewHeight, setPreviewHeight] = useState(300);
 
   useEffect(() => {
     logger.log('Preview Screen mounted');
-    logger.log('Config:', config);
     
-    // Simulate loading for a brief moment
-    const timer = setTimeout(() => {
-      setIsLoading(false);
-    }, 500);
+    // Check if we received config directly or need to load it from projectId
+    if (routeParams.config) {
+      logger.log('Config received directly:', routeParams.config);
+      setConfig(routeParams.config);
+      // Simulate loading for a brief moment
+      const timer = setTimeout(() => {
+        setIsLoading(false);
+      }, 500);
+      
+      return () => {
+        clearTimeout(timer);
+      };
+    } else if (routeParams.projectId) {
+      logger.log('ProjectId received, need to load config:', routeParams.projectId);
+      // Here you would load the config from the project
+      // For now, we'll use a default config
+      const defaultConfig: TileConfig = {
+        pattern: 'grid',
+        tileColor: '#FFFFFF',
+        groutColor: '#CCCCCC',
+        tileWidth: '30',
+        tileHeight: '30',
+        groutWidth: '3',
+      };
+      
+      setConfig(defaultConfig);
+      // Simulate loading for a brief moment
+      const timer = setTimeout(() => {
+        setIsLoading(false);
+      }, 500);
+      
+      return () => {
+        clearTimeout(timer);
+      };
+    } else {
+      // No config or projectId provided
+      logger.error('No config or projectId provided');
+      Alert.alert(
+        'Error',
+        'No tile configuration found. Please go back and try again.',
+        [{ text: 'OK', onPress: () => navigation.goBack() }]
+      );
+    }
     
     return () => {
-      clearTimeout(timer);
       logger.log('Preview Screen unmounted');
     };
-  }, [config]);
+  }, [routeParams]);
 
   // Handle preview container size measurement
   const onPreviewContainerLayout = (event: any) => {
@@ -63,7 +104,7 @@ const PreviewScreen: React.FC<PreviewScreenProps> = ({ navigation, route }) => {
 
   const handleContinue = () => {
     // Navigate to cutting guide with the current config
-    navigation.navigate('CuttingGuide', { projectId: 'temp' });
+    navigation.navigate('CuttingGuide', { projectId: routeParams.projectId || 'temp' });
   };
 
   const handleAdjustLayout = () => {
@@ -71,26 +112,53 @@ const PreviewScreen: React.FC<PreviewScreenProps> = ({ navigation, route }) => {
     navigation.goBack();
   };
 
+  // Render back button differently for web and native
+  const renderBackButton = () => {
+    if (Platform.OS === 'web') {
+      return (
+        <TouchableOpacity 
+          style={styles.backButton} 
+          onPress={handleBack}
+          accessibilityLabel="Go back"
+          accessibilityRole="button"
+        >
+          <Text style={{
+            fontSize: 18,
+            fontWeight: 'bold',
+            color: theme.colors.primary
+          }}>←</Text>
+        </TouchableOpacity>
+      );
+    }
+    
+    return (
+      <TouchableOpacity 
+        style={styles.backButton} 
+        onPress={handleBack}
+        accessibilityLabel="Go back"
+        accessibilityRole="button"
+      >
+        <Ionicons name="arrow-back" size={24} color={theme.colors.primary} />
+      </TouchableOpacity>
+    );
+  };
+
+  // Use a View as container on web, SafeAreaView on native
+  const Container = Platform.OS === 'web' ? View : SafeAreaView;
+
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <Container style={styles.safeArea}>
       <View style={styles.container}>
         {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity 
-            style={styles.backButton} 
-            onPress={handleBack}
-            accessibilityLabel="Go back"
-            accessibilityRole="button"
-          >
-            <Ionicons name="arrow-back" size={24} color={theme.colors.primary} />
-          </TouchableOpacity>
+          {renderBackButton()}
           <Text style={styles.headerTitle}>Layout Preview</Text>
           <View style={styles.headerRight} />
         </View>
 
         {/* Content */}
         <View style={styles.content}>
-          {isLoading ? (
+          {isLoading || !config ? (
             <View style={styles.loadingContainer}>
               <ActivityIndicator size="large" color={theme.colors.primary} />
               <Text style={styles.loadingText}>Generating layout preview...</Text>
@@ -146,7 +214,7 @@ const PreviewScreen: React.FC<PreviewScreenProps> = ({ navigation, route }) => {
           )}
         </View>
       </View>
-    </SafeAreaView>
+    </Container>
   );
 };
 

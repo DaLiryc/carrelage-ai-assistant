@@ -18,7 +18,8 @@ export type RootStackParamList = {
   Measurements: { projectName?: string };
   TileConfig: undefined;
   Preview: {
-    config: TileConfig;
+    config?: TileConfig;
+    projectId?: string;
   };
   CuttingGuide: { projectId: string };
   MaterialEstimate: { projectId: string };

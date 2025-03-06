@@ -6,7 +6,9 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
-  Platform
+  Platform,
+  ActivityIndicator,
+  Dimensions
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -18,6 +20,7 @@ import { useLogger } from '../../utils/Logger';
 import theme from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { TileConfig } from '../../types/tileConfig';
+import RoomLayoutVisualization from '../../components/visualizations/RoomLayoutVisualization';
 
 type CuttingGuideScreenProps = {
   navigation: StackNavigationProp<RootStackParamList, 'CuttingGuide'>;
@@ -36,6 +39,7 @@ const CuttingGuideScreen: React.FC<CuttingGuideScreenProps> = ({ navigation, rou
     width: 3.0,
     length: 4.0,
   });
+  const [visualizationVisible, setVisualizationVisible] = useState<boolean>(false);
 
   useEffect(() => {
     logger.log('CuttingGuide Screen mounted');
@@ -65,6 +69,10 @@ const CuttingGuideScreen: React.FC<CuttingGuideScreenProps> = ({ navigation, rou
 
   const handleNext = () => {
     navigation.navigate('MaterialEstimate', { projectId });
+  };
+
+  const toggleVisualization = () => {
+    setVisualizationVisible(!visualizationVisible);
   };
 
   // Calculate cutting information
@@ -127,7 +135,8 @@ const CuttingGuideScreen: React.FC<CuttingGuideScreenProps> = ({ navigation, rou
         {/* Content */}
         {isLoading || !cuttingInfo ? (
           <View style={styles.loadingContainer}>
-            <Text style={styles.loadingText}>Loading cutting guide...</Text>
+            <ActivityIndicator size="large" color={theme.colors.primary} />
+            <Text style={styles.loadingText}>Calculating cutting pattern...</Text>
           </View>
         ) : (
           <ScrollView style={styles.content}>
@@ -219,6 +228,30 @@ const CuttingGuideScreen: React.FC<CuttingGuideScreenProps> = ({ navigation, rou
                 style={styles.button}
               />
             </View>
+
+            {/* Visualization toggle button */}
+            <Button 
+              title={visualizationVisible ? "Hide Room Layout" : "Show Room Layout"} 
+              onPress={toggleVisualization} 
+              variant="outline"
+              icon={visualizationVisible ? "eye-off" : "eye"}
+              style={styles.visualizationToggle}
+            />
+            
+            {/* Room Layout Visualization */}
+            {visualizationVisible && config && (
+              <View style={styles.visualizationContainer}>
+                <RoomLayoutVisualization
+                  roomWidth={roomDimensions.width}
+                  roomLength={roomDimensions.length}
+                  config={config}
+                  width={Dimensions.get('window').width - 48}
+                  height={300}
+                  showCuttingLines={true}
+                  showDimensions={true}
+                />
+              </View>
+            )}
           </ScrollView>
         )}
       </View>
@@ -333,6 +366,42 @@ const styles = StyleSheet.create({
   },
   button: {
     width: '100%',
+  },
+  visualizationToggle: {
+    marginVertical: theme.spacing.md,
+  },
+  visualizationContainer: {
+    height: 300,
+    marginBottom: theme.spacing.lg,
+    borderRadius: theme.borderRadius.md,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  scrollContent: {
+    padding: theme.spacing.lg,
+  },
+  infoSection: {
+    marginBottom: theme.spacing.lg,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: theme.colors.text,
+    marginBottom: theme.spacing.md,
+  },
+  infoItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: theme.spacing.sm,
+  },
+  infoLabel: {
+    fontSize: 16,
+    color: theme.colors.textSecondary,
+  },
+  infoValue: {
+    fontSize: 16,
+    color: theme.colors.text,
   },
 })
 

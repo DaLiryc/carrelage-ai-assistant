@@ -10,6 +10,7 @@ import MeasurementsScreen from '../screens/MeasurementsScreen';
 import TileConfigScreen from '../screens/TileConfigScreen';
 import PreviewScreen from '../screens/preview/PreviewScreen';
 import CuttingGuideScreen from '../screens/preview/CuttingGuideScreen';
+import MaterialEstimateScreen from '../screens/MaterialEstimateScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -58,6 +59,11 @@ const AppNavigator: React.FC = () => {
         name="CuttingGuide"
         component={CuttingGuideScreen}
         options={{ title: 'Cutting Guide' }}
+      />
+      <Stack.Screen
+        name="MaterialEstimate"
+        component={MaterialEstimateScreen}
+        options={{ title: 'Material Estimate' }}
       />
     </Stack.Navigator>
   );

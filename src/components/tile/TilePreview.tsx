@@ -1,6 +1,8 @@
-import React, { useRef, useEffect } from 'react';
-import { View, StyleSheet } from 'react-native';
-import { TileConfig, TilePattern } from '../../types/tileConfig';
+import React, { useRef, useEffect, ReactElement } from 'react';
+import { View, StyleSheet, Platform } from 'react-native';
+// Only import SVG components for native platforms
+import Svg, { Rect } from 'react-native-svg';
+import { TileConfig } from '../../types/tileConfig';
 
 interface TilePreviewProps {
   config: TileConfig;
@@ -9,28 +11,8 @@ interface TilePreviewProps {
 }
 
 const TilePreview: React.FC<TilePreviewProps> = ({ config, width, height }) => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    if (!canvasRef.current) return;
-    
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    // Clear canvas
-    ctx.clearRect(0, 0, width, height);
-    
-    // Draw the tile pattern based on configuration
-    drawTilePattern(ctx, config, width, height);
-  }, [config, width, height]);
-
-  const drawTilePattern = (
-    ctx: CanvasRenderingContext2D,
-    config: TileConfig,
-    canvasWidth: number,
-    canvasHeight: number
-  ) => {
+  // Native SVG implementation for mobile platforms only
+  const renderNative = () => {
     const { pattern, tileColor, groutColor, tileWidth, tileHeight, groutWidth } = config;
     
     // Convert string values to numbers
@@ -38,197 +20,126 @@ const TilePreview: React.FC<TilePreviewProps> = ({ config, width, height }) => {
     const tileHeightNum = parseFloat(tileHeight);
     const groutWidthNum = parseFloat(groutWidth);
     
-    // If any dimension is invalid, don't render
+    // If any dimension is invalid, render a basic colored rectangle
     if (isNaN(tileWidthNum) || isNaN(tileHeightNum) || isNaN(groutWidthNum)) {
-      return;
+      return (
+        <Svg width={width} height={height}>
+          <Rect x="0" y="0" width={width} height={height} fill={tileColor || '#cccccc'} />
+        </Svg>
+      );
     }
 
-    // Set scale factor to fit the canvas
+    // Set scale factor to fit the container
     const scaleFactor = Math.min(
-      canvasWidth / (tileWidthNum * 10),
-      canvasHeight / (tileHeightNum * 10)
+      width / (tileWidthNum * 10),
+      height / (tileHeightNum * 10)
     );
 
     // Scaled dimensions
     const scaledTileWidth = tileWidthNum * scaleFactor;
     const scaledTileHeight = tileHeightNum * scaleFactor;
     const scaledGroutWidth = groutWidthNum * scaleFactor;
+    
+    // Generate tiles based on pattern
+    const renderTiles = () => {
+      const tiles: ReactElement[] = [];
+      let tileId = 0;
+      
+      // Helper function to add a tile
+      const addTile = (x: number, y: number, w: number, h: number) => {
+        tiles.push(
+          <Rect
+            key={`tile-${tileId++}`}
+            x={x}
+            y={y}
+            width={w}
+            height={h}
+            fill={tileColor}
+          />
+        );
+      };
+      
+      // Only implement the grid pattern for simplicity
+      // You can add more patterns later
+      for (let y = scaledGroutWidth; y < height; y += scaledTileHeight + scaledGroutWidth) {
+        for (let x = scaledGroutWidth; x < width; x += scaledTileWidth + scaledGroutWidth) {
+          addTile(x, y, scaledTileWidth, scaledTileHeight);
+        }
+      }
+      
+      return tiles;
+    };
+    
+    return (
+      <Svg width={width} height={height}>
+        <Rect x="0" y="0" width={width} height={height} fill={groutColor || '#666666'} />
+        {renderTiles()}
+      </Svg>
+    );
+  };
 
-    // Fill background with grout color
-    ctx.fillStyle = groutColor;
-    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+  // Web implementation using HTML/CSS rather than SVG
+  const renderWebGrid = () => {
+    const { tileColor, groutColor, tileWidth, tileHeight, groutWidth } = config;
+    
+    // Convert string values to numbers with defaults if invalid
+    const tileWidthNum = parseFloat(tileWidth) || 30;
+    const tileHeightNum = parseFloat(tileHeight) || 30;
+    const groutWidthNum = parseFloat(groutWidth) || 3;
+    
+    // Calculate how many tiles will fit in the container
+    const tilesPerRow = Math.floor(width / (tileWidthNum + groutWidthNum));
+    const tilesPerColumn = Math.floor(height / (tileHeightNum + groutWidthNum));
+    
+    // Create the grid of tiles
+    const tiles: React.ReactNode[] = [];
+    for (let i = 0; i < tilesPerRow * tilesPerColumn; i++) {
+      tiles.push(
+        <View
+          key={`tile-${i}`}
+          style={{
+            width: tileWidthNum,
+            height: tileHeightNum,
+            backgroundColor: tileColor || '#cccccc',
+            margin: groutWidthNum / 2,
+          }}
+        />
+      );
+    }
+    
+    return (
+      <View
+        style={{
+          width: '100%',
+          height: '100%',
+          backgroundColor: groutColor || '#666666',
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignContent: 'flex-start',
+          justifyContent: 'flex-start',
+          padding: groutWidthNum / 2,
+        }}
+      >
+        {tiles}
+      </View>
+    );
+  };
 
-    // Draw tiles based on pattern
+  // For web, use a simplified visualization
+  const renderWeb = () => {
+    const { pattern } = config;
+    
+    // Different rendering based on pattern
     switch (pattern) {
       case 'grid':
-        drawGridPattern(ctx, scaledTileWidth, scaledTileHeight, scaledGroutWidth, tileColor, canvasWidth, canvasHeight);
-        break;
-      case 'brick':
-        drawBrickPattern(ctx, scaledTileWidth, scaledTileHeight, scaledGroutWidth, tileColor, canvasWidth, canvasHeight);
-        break;
-      case 'herringbone':
-        drawHerringbonePattern(ctx, scaledTileWidth, scaledTileHeight, scaledGroutWidth, tileColor, canvasWidth, canvasHeight);
-        break;
-      case 'diagonal':
-        drawDiagonalPattern(ctx, scaledTileWidth, scaledTileHeight, scaledGroutWidth, tileColor, canvasWidth, canvasHeight);
-        break;
-      case 'basketweave':
-        drawBasketweavePattern(ctx, scaledTileWidth, scaledTileHeight, scaledGroutWidth, tileColor, canvasWidth, canvasHeight);
-        break;
       default:
-        drawGridPattern(ctx, scaledTileWidth, scaledTileHeight, scaledGroutWidth, tileColor, canvasWidth, canvasHeight);
-    }
-  };
-
-  const drawGridPattern = (
-    ctx: CanvasRenderingContext2D,
-    tileWidth: number,
-    tileHeight: number,
-    groutWidth: number,
-    tileColor: string,
-    canvasWidth: number,
-    canvasHeight: number
-  ) => {
-    ctx.fillStyle = tileColor;
-    
-    for (let y = groutWidth; y < canvasHeight; y += tileHeight + groutWidth) {
-      for (let x = groutWidth; x < canvasWidth; x += tileWidth + groutWidth) {
-        ctx.fillRect(x, y, tileWidth, tileHeight);
-      }
-    }
-  };
-
-  const drawBrickPattern = (
-    ctx: CanvasRenderingContext2D,
-    tileWidth: number,
-    tileHeight: number,
-    groutWidth: number,
-    tileColor: string,
-    canvasWidth: number,
-    canvasHeight: number
-  ) => {
-    ctx.fillStyle = tileColor;
-    
-    for (let y = groutWidth; y < canvasHeight; y += tileHeight + groutWidth) {
-      const rowOffset = Math.floor(y / (tileHeight + groutWidth)) % 2 === 0 ? 0 : (tileWidth + groutWidth) / 2;
-      
-      for (let x = groutWidth - rowOffset; x < canvasWidth; x += tileWidth + groutWidth) {
-        ctx.fillRect(x, y, tileWidth, tileHeight);
-      }
-    }
-  };
-
-  const drawHerringbonePattern = (
-    ctx: CanvasRenderingContext2D,
-    tileWidth: number,
-    tileHeight: number,
-    groutWidth: number,
-    tileColor: string,
-    canvasWidth: number,
-    canvasHeight: number
-  ) => {
-    ctx.fillStyle = tileColor;
-    
-    // For herringbone, we need to rotate tiles
-    const unitSize = tileWidth + tileHeight + groutWidth * 2;
-    
-    for (let y = 0; y < canvasHeight + unitSize; y += unitSize) {
-      for (let x = 0; x < canvasWidth + unitSize; x += unitSize) {
-        // Draw vertical tile
-        ctx.fillRect(
-          x, 
-          y + groutWidth, 
-          tileWidth, 
-          tileHeight
-        );
-        
-        // Draw horizontal tile
-        ctx.fillRect(
-          x + groutWidth + tileWidth, 
-          y, 
-          tileHeight, 
-          tileWidth
-        );
-      }
-    }
-  };
-
-  const drawDiagonalPattern = (
-    ctx: CanvasRenderingContext2D,
-    tileWidth: number,
-    tileHeight: number,
-    groutWidth: number,
-    tileColor: string,
-    canvasWidth: number,
-    canvasHeight: number
-  ) => {
-    ctx.fillStyle = tileColor;
-    
-    // Save the current context state
-    ctx.save();
-    
-    // Translate to center of canvas
-    ctx.translate(canvasWidth / 2, canvasHeight / 2);
-    
-    // Rotate 45 degrees
-    ctx.rotate(Math.PI / 4);
-    
-    // Scale to fit
-    const diagonalScale = 0.7;
-    ctx.scale(diagonalScale, diagonalScale);
-    
-    // Translate back
-    ctx.translate(-canvasWidth / 2, -canvasHeight / 2);
-    
-    // Draw grid pattern
-    drawGridPattern(
-      ctx, 
-      tileWidth, 
-      tileHeight, 
-      groutWidth, 
-      tileColor, 
-      canvasWidth * 2, 
-      canvasHeight * 2
-    );
-    
-    // Restore the context
-    ctx.restore();
-  };
-
-  const drawBasketweavePattern = (
-    ctx: CanvasRenderingContext2D,
-    tileWidth: number,
-    tileHeight: number,
-    groutWidth: number,
-    tileColor: string,
-    canvasWidth: number,
-    canvasHeight: number
-  ) => {
-    ctx.fillStyle = tileColor;
-    
-    const unitWidth = tileWidth * 2 + groutWidth;
-    const unitHeight = tileHeight * 2 + groutWidth;
-    
-    for (let y = groutWidth; y < canvasHeight; y += unitHeight + groutWidth) {
-      for (let x = groutWidth; x < canvasWidth; x += unitWidth + groutWidth) {
-        // Draw horizontal pair
-        ctx.fillRect(x, y, tileWidth * 2, tileHeight);
-        
-        // Draw vertical pair
-        ctx.fillRect(x, y + tileHeight + groutWidth, tileWidth, tileHeight);
-        ctx.fillRect(x + tileWidth + groutWidth, y + tileHeight + groutWidth, tileWidth, tileHeight);
-      }
+        return renderWebGrid();
     }
   };
 
   return (
     <View style={[styles.container, { width, height }]}>
-      <canvas
-        ref={canvasRef}
-        width={width}
-        height={height}
-        style={{ width: '100%', height: '100%' }}
-      />
+      {Platform.OS === 'web' ? renderWeb() : renderNative()}
     </View>
   );
 };
