@@ -27,4 +27,10 @@
 
 ## Next Steps
 - Test all Firebase features (auth, Firestore, storage, analytics) in the running web app.
-- Continue with further web-specific improvements or testing as needed. 
+- Continue with further web-specific improvements or testing as needed.
+
+## Project Management Enhancements
+- Added a rename project feature: users can now rename projects from the project list via a pencil icon and modal dialog.
+- Validation for empty and duplicate names is enforced.
+- User feedback is provided for success and error cases.
+- This is part of a broader enhancement plan for project CRUD operations and user experience. 

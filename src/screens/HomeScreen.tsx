@@ -20,8 +20,9 @@ import Modal from '../components/shared/Modal';
 import ModalHeader from '../components/shared/ModalHeader';
 import { useLogger } from '../utils/Logger';
 import theme from '../utils/theme';
-import { createProject, removeProject } from '../utils/ProjectService';
+import repository from '../utils/ProjectService';
 import { useAuth } from '../contexts/AuthContext';
+const logoImage = require('../../assets/icon.png');
 
 // Import Ionicons based on platform
 let Ionicons: any;
@@ -75,7 +76,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       setIsCreating(true);
       
       // Create a new project
-      const project = await createProject(projectName.trim());
+      const project = await repository.createProject(projectName.trim());
       
       // Close modal
       setModalVisible(false);
@@ -169,9 +170,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         <View style={styles.header}>
           <View style={styles.headerContent}>
             <View style={styles.logoContainer}>
-              <View style={styles.logo}>
-                <Text style={styles.logoText}>TCG</Text>
-              </View>
+              <Image source={logoImage} style={styles.logoImage} accessibilityLabel="Tile Cutting Guide Logo" />
               <View>
                 <Text style={styles.headerTitle}>Tile Cutting Guide</Text>
                 <Text style={styles.headerSubtitle}>
@@ -333,19 +332,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  logo: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.colors.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: theme.spacing.md,
-  },
-  logoText: {
-    color: 'white',
-    fontWeight: 'bold',
-    fontSize: 16,
+  logoImage: {
+    width: 48,
+    height: 48,
+    marginRight: 12,
+    borderRadius: 12,
+    resizeMode: 'contain',
   },
   headerTitle: {
     fontSize: theme.typography.fontSize.lg,

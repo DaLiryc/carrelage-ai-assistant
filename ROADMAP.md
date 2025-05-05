@@ -106,10 +106,26 @@ The app currently includes:
 - [ ] Reduce bundle size
 - [ ] Implement code splitting for faster initial loading
 
-## Next Steps
+## Platform Setup
+- [x] Web platform entry, build, and Firebase integration
+- [ ] iOS platform setup (defer until pre-deployment)
+- [ ] Android platform setup (defer until pre-deployment)
 
-- Redux integration is compatible with the new storage and versioning logic. Next: test Redux integration for project CRUD and state sync.
-- Implement project loading, parameter passing, and project management UI.
+## Project Management Features
+- [x] Project creation, deletion, and detail view
+- [x] Project renaming (web): modal dialog, validation, user feedback
+- [ ] Project actions menu (rename/delete) in project list (planned)
+- [ ] Enhanced feedback (toasts/snackbars) for all actions (planned)
+- [ ] Duplicate name validation for all project actions (in progress)
+- [ ] Unit tests for project management logic (planned)
+
+## UI/UX Improvements
+- [x] Improved project list filtering, sorting, and search
+- [ ] Further enhancements to project management UI (planned)
+
+## Next Steps
+- Continue with project actions menu, feedback improvements, and unit tests for project management.
+- Defer iOS/Android platform testing until just before deployment.
 
 **Recent Progress:**
 - Modularized project management UI: ProjectManagerScreen now uses ProjectListItem and RenameProjectModal components for improved maintainability and testability.
