@@ -1,5 +1,8 @@
 /**
- * Utility functions for local storage operations
+ * StorageUtils.ts
+ * Lower-level storage utilities for the Tile Cutting Guide app.
+ * All project CRUD operations should be routed through ProjectRepository (src/utils/ProjectService.ts).
+ * This file is for internal utilities and should not be used directly by screens or components.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';

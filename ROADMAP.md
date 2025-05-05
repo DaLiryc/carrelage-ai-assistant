@@ -1,169 +1,93 @@
-# Development Roadmap
+# Tile Cutting Guide App - Roadmap
 
-## Phase 1: Core Foundation (Weeks 1-4)
+This file contains the prioritized roadmap and todo list for the Tile Cutting Guide app. It will be updated at each new step completed.
 
-### Week 1: Project Setup
-- [ ] Initialize React Native project
-- [ ] Configure development environment
-- [ ] Set up TypeScript
-- [ ] Configure ESLint and Prettier
-- [ ] Set up basic navigation structure
+## Current Project Status
 
-### Week 2: Camera Integration
-- [ ] Implement camera access permissions
-- [ ] Create camera capture interface
-- [ ] Implement photo storage
-- [ ] Add basic image preview
-- [ ] Implement reference object placement guide
+The app currently includes:
+- Navigation structure with Room Type, Rectangular Room, Irregular Room, Cutting Guide, and Material Estimate screens
+- Room measurement and configuration screens
+- Tile preview and visualization components
+- Cutting Guide with cut calculations and safety tips
+- Material Estimate with cost breakdown and waste factor
+- Redux store and basic project slice for centralized state management
+- Repository pattern for all project CRUD operations (ProjectRepository)
+- Robust input validation and error handling for all measurement and estimate screens
 
-### Week 3: Basic Room Measurement
-- [ ] Implement rectangular room measurement UI
-- [ ] Create measurement validation
-- [ ] Add manual measurement input
-- [ ] Implement basic edge detection
-- [ ] Create measurement storage system
+## Roadmap and Todo List
 
-### Week 4: Basic Tile Layout
-- [ ] Create tile configuration interface
-- [ ] Implement basic grid layout algorithm
-- [ ] Add simple visualization
-- [ ] Create basic layout storage
-- [ ] Implement simple export
+### 1. Data Persistence and State Management (High Priority)
+- [x] Implement a centralized state management solution (Redux or Context API)
+- [x] Create a basic project slice for project configuration, room, and tile data
+- [x] Refactor to a repository pattern for all project CRUD operations
+- [x] Modularize project management UI (ProjectManagerScreen) using ProjectListItem and RenameProjectModal components for maintainability and reusability
+- [ ] Add local storage for saving project configurations
+- [ ] Create functionality to load saved projects
+- [ ] Implement proper parameter passing between screens
+- [ ] Add project naming and management capabilities
 
-## Phase 2: Advanced Measurement (Weeks 5-8)
+### 2. User Input Validation and Error Handling (High Priority)
+- [x] Add input validation for all measurement and configuration screens
+- [x] Add input validation for estimate screens
+- [x] Add user-friendly error messages for invalid input
+- [x] Implement error boundaries to prevent app crashes (ErrorBoundary component integrated at app root)
+- [ ] Improve edge case handling (very small/large rooms, unusual dimensions)
 
-### Week 5: Multi-angle Processing
-- [ ] Implement multi-photo capture
-- [ ] Create feature matching system
-- [ ] Add angle detection
-- [ ] Implement photo alignment
-- [ ] Create progress indicators
+### 3. Native Platform Enhancements (Medium Priority)
+- [ ] Improve RoomLayoutVisualization for native platforms
+- [ ] Optimize the TilePreview component for native devices
+- [ ] Ensure consistent user experience across web and native platforms
+- [ ] Test and optimize for different screen sizes
 
-### Week 6: Irregular Shapes
-- [ ] Implement irregular shape input
-- [ ] Create vertex detection
-- [ ] Add shape validation
-- [ ] Implement area calculation
-- [ ] Create shape editing tools
+### 4. Export and Sharing Functionality (Medium Priority)
+- [ ] Implement PDF export for cutting guides
+- [ ] Add share functionality for material estimates
+- [ ] Create printable versions of room layouts with cutting instructions
+- [ ] Add options to email project details
 
-### Week 7: Automatic Measurement
-- [ ] Implement reference object detection
-- [ ] Create scale calculation
-- [ ] Add measurement refinement
-- [ ] Implement error detection
-- [ ] Create accuracy indicators
+### 5. Advanced Cutting and Layout Features (Medium Priority)
+- [ ] Implement more precise calculations for complex patterns
+- [ ] Add support for irregular room shapes and obstacles
+- [ ] Implement layout optimization to minimize waste
+- [ ] Add advanced pattern options (custom patterns, mixed patterns)
 
-### Week 8: Measurement Validation
-- [ ] Implement cross-validation
-- [ ] Create user verification UI
-- [ ] Add measurement adjustment tools
-- [ ] Implement confidence scoring
-- [ ] Create measurement reports
+### 6. User Experience Improvements (Medium Priority)
+- [ ] Add zoom and pan for the tile preview and visualization
+- [ ] Implement step-by-step wizard for first-time users
+- [ ] Add visual diagrams for complex cuts
+- [ ] Improve transitions between screens
 
-## Phase 3: Layout Engine (Weeks 9-12)
+### 7. Testing and Quality Assurance (High Priority)
+- [ ] Implement unit tests for calculation logic
+- [ ] Add integration tests for screen navigation
+- [ ] Perform cross-platform testing
+- [ ] Set up continuous integration for automated testing
 
-### Week 9: Pattern Support
-- [ ] Implement straight pattern
-- [ ] Add diagonal pattern
-- [ ] Create herringbone pattern
-- [ ] Implement pattern preview
-- [ ] Add pattern switching
+### 8. Documentation and Help Features (Low Priority)
+- [ ] Create in-app help documentation
+- [ ] Add tooltips for complex features
+- [ ] Implement a tutorial mode
+- [ ] Create a user manual
 
-### Week 10: Tile Shapes
-- [ ] Add rectangular tile support
-- [ ] Implement hexagonal tiles
-- [ ] Create custom tile shapes
-- [ ] Add tile rotation
-- [ ] Implement tile spacing
+### 9. Accessibility Improvements (Medium Priority)
+- [ ] Ensure all components are accessible
+- [ ] Add screen reader support
+- [ ] Improve contrast and text sizes
+- [ ] Add alternative text descriptions for visual elements
 
-### Week 11: Optimization Algorithm
-- [ ] Implement basic optimization
-- [ ] Add cut minimization
-- [ ] Create waste reduction
-- [ ] Implement edge handling
-- [ ] Add corner optimization
+### 10. Performance Optimization (Low Priority)
+- [ ] Optimize canvas rendering for large tile layouts
+- [ ] Implement memoization for expensive calculations
+- [ ] Reduce bundle size
+- [ ] Implement code splitting for faster initial loading
 
-### Week 12: Advanced Layout
-- [ ] Implement pattern matching
-- [ ] Add border handling
-- [ ] Create transition areas
-- [ ] Implement obstacle handling
-- [ ] Add layout adjustment tools
+## Next Steps
 
-## Phase 4: Visualization & Export (Weeks 13-16)
+1. Implement error boundaries to prevent app crashes
+2. Improve edge case handling (very small/large rooms, unusual dimensions)
+3. Enhance the native platform visualization for a consistent cross-platform experience
+4. Set up a testing framework and add unit tests for critical calculation functions
 
-### Week 13: Interactive Viewer
-- [ ] Create zoomable interface
-- [ ] Implement pan controls
-- [ ] Add measurement overlay
-- [ ] Create tile highlighting
-- [ ] Implement layout annotations
-
-### Week 14: Cutting Guide
-- [ ] Create cut piece visualization
-- [ ] Implement measurement labels
-- [ ] Add cutting sequence
-- [ ] Create piece identification
-- [ ] Implement print layout
-
-### Week 15: Cost & Export
-- [ ] Implement cost calculator
-- [ ] Create material list
-- [ ] Add waste estimation
-- [ ] Implement PDF export
-- [ ] Create project sharing
-
-### Week 16: Final Polish
-- [ ] Optimize performance
-- [ ] Implement error handling
-- [ ] Add progress saving
-- [ ] Create help system
-- [ ] Implement analytics
-
-## Testing & Quality Assurance
-
-### Continuous Testing
-- Unit tests for core algorithms
-- Integration tests for key features
-- UI/UX testing
-- Performance benchmarking
-- Cross-platform compatibility testing
-
-### Quality Metrics
-- Code coverage > 80%
-- Performance targets met
-- Crash-free sessions > 99%
-- User satisfaction metrics
-- App store rating targets
-
-## Post-Launch Support
-
-### Month 1
-- Bug monitoring and fixes
-- Performance optimization
-- User feedback collection
-- Minor feature adjustments
-- Documentation updates
-
-### Month 2-3
-- Feature enhancement based on feedback
-- Additional pattern support
-- Optimization improvements
-- New tile shapes
-- Export format additions
-
-## Future Enhancements
-
-### Planned Features
-- AR visualization
-- Cloud sync
-- Collaboration tools
-- Professional contractor features
-- Material ordering integration
-
-### Technical Improvements
-- Machine learning optimizations
-- Advanced 3D modeling
-- Real-time collaboration
-- Offline processing
-- Advanced export formats
+**Recent Progress:**
+- Modularized project management UI: ProjectManagerScreen now uses ProjectListItem and RenameProjectModal components for improved maintainability and testability.
+- Implemented cross-platform ErrorBoundary component and integrated it at the app root to catch and display UI errors gracefully.

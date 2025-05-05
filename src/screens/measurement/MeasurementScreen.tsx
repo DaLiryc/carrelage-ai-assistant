@@ -47,6 +47,12 @@ interface ValidationErrors {
   extensionLength?: string;
 }
 
+const MIN_DIM_CM = 10; // 10 cm
+const MAX_DIM_CM = 1000; // 1000 cm
+const MIN_HEIGHT_CM = 100; // 1 meter
+const MAX_HEIGHT_CM = 500; // 5 meters
+const EXTREME_ASPECT_RATIO = 10; // 10:1 or 1:10
+
 const MeasurementScreen: React.FC<MeasurementScreenProps> = ({ navigation, route }) => {
   const logger = useLogger('MeasurementScreen');
   const projectName = route.params?.projectName || 'New Project';
@@ -139,25 +145,59 @@ const MeasurementScreen: React.FC<MeasurementScreenProps> = ({ navigation, route
     const newErrors: ValidationErrors = {};
     let isValid = true;
 
-    const validateDimension = (value: string, fieldName: string): boolean => {
+    // Helper to convert to cm for validation regardless of unit
+    const toCm = (value: string, unit: MeasurementUnit): number => {
+      const num = parseFloat(value);
+      if (unit === MeasurementUnit.INCHES) {
+        return num * 2.54;
+      }
+      return num;
+    };
+
+    const validateDimension = (value: string, fieldName: string, min: number, max: number): boolean => {
       if (!value) {
         newErrors[fieldName as keyof ValidationErrors] = `${fieldName} is required`;
         return false;
       }
       const numValue = parseFloat(value);
       if (isNaN(numValue) || numValue <= 0) {
-        newErrors[fieldName as keyof ValidationErrors] = `Invalid ${fieldName.toLowerCase()}`;
+        newErrors[fieldName as keyof ValidationErrors] = `Enter a valid positive number for ${fieldName.toLowerCase()}`;
+        return false;
+      }
+      const valueCm = toCm(value, measurements.unit);
+      if (valueCm < min) {
+        newErrors[fieldName as keyof ValidationErrors] = `${fieldName} must be at least ${min} cm`;
+        return false;
+      }
+      if (valueCm > max) {
+        newErrors[fieldName as keyof ValidationErrors] = `${fieldName} must be less than ${max} cm`;
         return false;
       }
       return true;
     };
 
-    isValid = validateDimension(measurements.roomWidth, 'roomWidth') && isValid;
-    isValid = validateDimension(measurements.roomLength, 'roomLength') && isValid;
+    isValid = validateDimension(measurements.roomWidth, 'roomWidth', MIN_DIM_CM, MAX_DIM_CM) && isValid;
+    isValid = validateDimension(measurements.roomLength, 'roomLength', MIN_DIM_CM, MAX_DIM_CM) && isValid;
+
+    if (measurements.height) {
+      isValid = validateDimension(measurements.height, 'height', MIN_HEIGHT_CM, MAX_HEIGHT_CM) && isValid;
+    }
 
     if (measurements.shape === RoomShape.L_SHAPED) {
-      isValid = validateDimension(measurements.extensionWidth || '', 'extensionWidth') && isValid;
-      isValid = validateDimension(measurements.extensionLength || '', 'extensionLength') && isValid;
+      isValid = validateDimension(measurements.extensionWidth || '', 'extensionWidth', MIN_DIM_CM, MAX_DIM_CM) && isValid;
+      isValid = validateDimension(measurements.extensionLength || '', 'extensionLength', MIN_DIM_CM, MAX_DIM_CM) && isValid;
+    }
+
+    // Aspect ratio check (width:length)
+    const widthCm = toCm(measurements.roomWidth, measurements.unit);
+    const lengthCm = toCm(measurements.roomLength, measurements.unit);
+    if (widthCm && lengthCm) {
+      const ratio = widthCm / lengthCm;
+      if (ratio > EXTREME_ASPECT_RATIO || ratio < 1 / EXTREME_ASPECT_RATIO) {
+        newErrors.roomWidth = 'Unusual aspect ratio: width and length differ by more than 10x.';
+        newErrors.roomLength = 'Unusual aspect ratio: width and length differ by more than 10x.';
+        isValid = false;
+      }
     }
 
     setErrors(newErrors);

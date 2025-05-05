@@ -5,6 +5,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native';
 import { AuthProvider, useAuth } from './src/contexts/AuthContext';
 import { RootStackParamList } from './src/navigation/types';
+import ErrorBoundary from './src/components/ErrorBoundary';
 
 // Import screens
 import HomeScreen from './src/screens/HomeScreen';
@@ -100,9 +101,11 @@ const AppNavigator = () => {
 const App = () => {
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <AppNavigator />
-      </AuthProvider>
+      <ErrorBoundary>
+        <AuthProvider>
+          <AppNavigator />
+        </AuthProvider>
+      </ErrorBoundary>
     </SafeAreaProvider>
   );
 };

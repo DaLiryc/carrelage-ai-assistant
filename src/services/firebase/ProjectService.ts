@@ -14,6 +14,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { v4 as uuidv4 } from 'uuid';
 import { db, auth } from './config';
 import { MeasurementUnit } from '../../screens/measurement/MeasurementScreen';
+import ProjectRepository from '../../utils/ProjectService';
 
 // Interface for project data
 export interface Project {
