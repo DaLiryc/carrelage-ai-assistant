@@ -1,4 +1,5 @@
 // Project type definitions
+// Versioning: Each ProjectData object includes a `version` field. Increment the version on schema changes and update migration logic in storage utilities.
 import { MeasurementUnit } from '../screens/measurement/MeasurementScreen';
 
 export interface ProjectData {
@@ -6,6 +7,7 @@ export interface ProjectData {
   name: string;
   createdAt: number;
   updatedAt: number;
+  version: number;
   userId?: string | null;
   roomType?: string;
   dimensions?: {

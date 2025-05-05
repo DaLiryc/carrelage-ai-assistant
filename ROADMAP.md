@@ -13,6 +13,7 @@ The app currently includes:
 - Redux store and basic project slice for centralized state management
 - Repository pattern for all project CRUD operations (ProjectRepository)
 - Robust input validation and error handling for all measurement and estimate screens
+- Local storage for saving project configurations (with versioning and migration logic)
 
 ## Roadmap and Todo List
 
@@ -21,7 +22,7 @@ The app currently includes:
 - [x] Create a basic project slice for project configuration, room, and tile data
 - [x] Refactor to a repository pattern for all project CRUD operations
 - [x] Modularize project management UI (ProjectManagerScreen) using ProjectListItem and RenameProjectModal components for maintainability and reusability
-- [ ] Add local storage for saving project configurations
+- [x] Add local storage for saving project configurations (with versioning and migration logic)
 - [ ] Create functionality to load saved projects
 - [ ] Implement proper parameter passing between screens
 - [ ] Add project naming and management capabilities
@@ -83,11 +84,10 @@ The app currently includes:
 
 ## Next Steps
 
-1. Implement error boundaries to prevent app crashes
-2. Improve edge case handling (very small/large rooms, unusual dimensions)
-3. Enhance the native platform visualization for a consistent cross-platform experience
-4. Set up a testing framework and add unit tests for critical calculation functions
+- Redux integration is compatible with the new storage and versioning logic. Next: test Redux integration for project CRUD and state sync.
+- Implement project loading, parameter passing, and project management UI.
 
 **Recent Progress:**
 - Modularized project management UI: ProjectManagerScreen now uses ProjectListItem and RenameProjectModal components for improved maintainability and testability.
 - Implemented cross-platform ErrorBoundary component and integrated it at the app root to catch and display UI errors gracefully.
+- Added local storage for project configurations with versioning and migration logic.

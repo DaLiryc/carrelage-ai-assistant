@@ -3,6 +3,9 @@
  * Lower-level storage utilities for the Tile Cutting Guide app.
  * All project CRUD operations should be routed through ProjectRepository (src/utils/ProjectService.ts).
  * This file is for internal utilities and should not be used directly by screens or components.
+ *
+ * Versioning: Each ProjectData object includes a `version` field. When loading a project, its version is checked and migrated if needed.
+ * Migration logic is handled in getProject and getAllProjects. Increment the version constant on schema changes and update migration logic accordingly.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
@@ -28,12 +31,16 @@ export interface TileConfig {
   wallSpacing: number;
 }
 
+// Add version constant
+export const PROJECT_SCHEMA_VERSION = 1;
+
 // Project data interface
 export interface ProjectData {
   id: string;
   name: string;
   createdAt: number;
   updatedAt: number;
+  version: number;
   roomType: 'rectangular' | 'irregular';
   dimensions: {
     width: number;
@@ -124,6 +131,18 @@ export const deleteImage = async (imageUri: string): Promise<boolean> => {
   }
 };
 
+// Migration function
+function migrateProject(project: any): ProjectData {
+  let migrated = { ...project };
+  if (!('version' in migrated)) {
+    // Migration for legacy projects (version 0 to 1)
+    migrated.version = 1;
+    // Add any additional migration logic here
+  }
+  // Future migrations: if (migrated.version < X) { ... }
+  return migrated as ProjectData;
+}
+
 /**
  * Save a project to local storage
  * @param project Project data to save
@@ -131,35 +150,23 @@ export const deleteImage = async (imageUri: string): Promise<boolean> => {
  */
 export const saveProject = async (project: ProjectData): Promise<ProjectData> => {
   try {
-    // Get existing projects
     const existingProjectsJson = await AsyncStorage.getItem(STORAGE_KEYS.PROJECTS);
     const existingProjects: ProjectData[] = existingProjectsJson 
-      ? JSON.parse(existingProjectsJson) 
+      ? JSON.parse(existingProjectsJson).map(migrateProject)
       : [];
-    
-    // Update the project's updatedAt timestamp
     const updatedProject = {
       ...project,
       updatedAt: new Date().getTime(),
+      version: PROJECT_SCHEMA_VERSION,
     };
-    
-    // Find if the project already exists
     const projectIndex = existingProjects.findIndex(p => p.id === project.id);
-    
     if (projectIndex >= 0) {
-      // Update existing project
       existingProjects[projectIndex] = updatedProject;
     } else {
-      // Add new project
       existingProjects.push(updatedProject);
     }
-    
-    // Save updated projects list
     await AsyncStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(existingProjects));
-    
-    // Set as current project
     await AsyncStorage.setItem(STORAGE_KEYS.CURRENT_PROJECT, project.id);
-    
     return updatedProject;
   } catch (error) {
     console.error('Error saving project:', error);
@@ -176,8 +183,7 @@ export const getProject = async (projectId: string): Promise<ProjectData | null>
   try {
     const projectsJson = await AsyncStorage.getItem(STORAGE_KEYS.PROJECTS);
     if (!projectsJson) return null;
-    
-    const projects: ProjectData[] = JSON.parse(projectsJson);
+    const projects: ProjectData[] = JSON.parse(projectsJson).map(migrateProject);
     return projects.find(p => p.id === projectId) || null;
   } catch (error) {
     console.error('Error getting project:', error);
@@ -192,7 +198,7 @@ export const getProject = async (projectId: string): Promise<ProjectData | null>
 export const getAllProjects = async (): Promise<ProjectData[]> => {
   try {
     const projectsJson = await AsyncStorage.getItem(STORAGE_KEYS.PROJECTS);
-    return projectsJson ? JSON.parse(projectsJson) : [];
+    return projectsJson ? JSON.parse(projectsJson).map(migrateProject) : [];
   } catch (error) {
     console.error('Error getting all projects:', error);
     return [];
