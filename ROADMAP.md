@@ -28,6 +28,11 @@ The app currently includes:
 - [x] Refactor navigation to always use the current project from Redux unless overridden by params
 - [x] Implement and test project export as JSON and CSV
 - [x] Update documentation for export options and user flow
+- [x] Project actions menu (rename/delete) in project list (web)
+- [x] Toast/snackbar feedback for project actions (web)
+- [x] Duplicate name validation for create/rename (web)
+- [x] Image logo added to Home screen header for branding (web)
+- [x] UI/UX improvements for accessibility and branding (web)
 
 ## Next High Priority Steps
 - [ ] Implement user authentication and cloud sync (optional)
@@ -114,17 +119,20 @@ The app currently includes:
 ## Project Management Features
 - [x] Project creation, deletion, and detail view
 - [x] Project renaming (web): modal dialog, validation, user feedback
-- [ ] Project actions menu (rename/delete) in project list (planned)
-- [ ] Enhanced feedback (toasts/snackbars) for all actions (planned)
-- [ ] Duplicate name validation for all project actions (in progress)
+- [x] Project actions menu (rename/delete) in project list (web)
+- [x] Enhanced feedback (toasts/snackbars) for all actions (web)
+- [x] Duplicate name validation for all project actions (web)
 - [ ] Unit tests for project management logic (planned)
 
 ## UI/UX Improvements
 - [x] Improved project list filtering, sorting, and search
-- [ ] Further enhancements to project management UI (planned)
+- [x] Further enhancements to project management UI (web)
+- [x] Image logo and branding in Home screen header (web)
+- [x] Accessibility improvements (web)
 
 ## Next Steps
-- Continue with project actions menu, feedback improvements, and unit tests for project management.
+- Add or improve unit tests for project management logic.
+- Continue with further accessibility and documentation enhancements as needed.
 - Defer iOS/Android platform testing until just before deployment.
 
 **Recent Progress:**
