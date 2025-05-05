@@ -21,7 +21,7 @@ We've enhanced the Preview screen to:
 - Provide navigation to the Cutting Guide screen
 
 ### 3. Cutting Guide Screen
-We've updated the Cutting Guide screen to:
+We've implemented the Cutting Guide screen to:
 - Calculate cutting requirements based on room dimensions and tile configuration
 - Display the number of full tiles needed
 - Show the dimensions for edge cuts
