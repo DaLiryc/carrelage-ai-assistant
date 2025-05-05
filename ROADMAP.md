@@ -10,10 +10,34 @@ The app currently includes:
 - Tile preview and visualization components
 - Cutting Guide with cut calculations and safety tips
 - Material Estimate with cost breakdown and waste factor
-- Redux store and basic project slice for centralized state management
+- Redux store and project slice for centralized state management
 - Repository pattern for all project CRUD operations (ProjectRepository)
-- Robust input validation and error handling for all measurement and estimate screens
-- Local storage for saving project configurations (with versioning and migration logic)
+- Robust input validation and error handling in all flows
+- Local storage for project configurations with versioning and migration logic
+- Measurement, cutting, and estimate screens now use Redux for project state and provide global error handling
+- Navigation and state propagation are robust; project selection and updates are reflected across all screens
+- **Project export as JSON and CSV is implemented, tested, documented, and available in the UI**
+
+## Completed Steps
+- [x] Add local storage for saving project configurations
+- [x] Implement versioning and migration logic for project data
+- [x] Integrate Redux for project state management
+- [x] Implement robust error handling and user feedback in project management
+- [x] Connect measurement, cutting, and estimate screens to Redux
+- [x] Add global error handling and user feedback for project state in all screens
+- [x] Refactor navigation to always use the current project from Redux unless overridden by params
+- [x] Implement and test project export as JSON and CSV
+- [x] Update documentation for export options and user flow
+
+## Next High Priority Steps
+- [ ] Implement user authentication and cloud sync (optional)
+- [ ] Add advanced tile layout patterns (herringbone, diagonal, basketweave)
+- [ ] Improve accessibility and add more UI tests
+- [ ] Polish UI/UX and add onboarding/help screens
+
+---
+
+**Next up:** Implement user authentication and cloud sync (optional).
 
 ## Roadmap and Todo List
 

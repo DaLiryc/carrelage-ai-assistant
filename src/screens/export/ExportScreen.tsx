@@ -1,3 +1,8 @@
+/**
+ * ExportScreen.tsx
+ * UI for exporting project data in various formats (PDF, JSON, CSV).
+ * Now supports JSON and CSV export with user feedback and error handling.
+ */
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -18,6 +23,8 @@ import { useLogger } from '../../utils/Logger';
 import theme from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import * as Sharing from 'expo-sharing';
+import { getAllProjects, ProjectData } from '../../utils/storage/StorageUtils';
+import { exportToJSON, exportToCSV } from '../../utils/export/ExportUtils';
 
 type ExportScreenProps = {
   navigation: StackNavigationProp<RootStackParamList, 'Export'>;
@@ -32,17 +39,15 @@ const ExportScreen: React.FC<ExportScreenProps> = ({ navigation, route }) => {
   const { projectId } = route.params;
   const [isLoading, setIsLoading] = useState(true);
   const [projectName, setProjectName] = useState('');
-  const [exportFormats, setExportFormats] = useState<string[]>([]);
-  const [selectedFormat, setSelectedFormat] = useState<string | null>(null);
+  const [exportFormats, setExportFormats] = useState<string[]>(['PDF', 'JSON', 'CSV', 'Image']);
+  const [selectedFormat, setSelectedFormat] = useState<string | null>('JSON');
   const [isExporting, setIsExporting] = useState(false);
+  const [project, setProject] = useState<ProjectData | null>(null);
 
   useEffect(() => {
     logger.log('Export Screen mounted');
     logger.log('Project ID:', projectId);
-    
-    // Load project data
     loadProjectData();
-    
     return () => {
       logger.log('Export Screen unmounted');
     };
@@ -51,16 +56,12 @@ const ExportScreen: React.FC<ExportScreenProps> = ({ navigation, route }) => {
   const loadProjectData = async () => {
     try {
       setIsLoading(true);
-      // TODO: Load actual project data from storage
-      logger.log('Loading project data for export:', projectId);
-      
-      // Simulate loading with mock data
-      setTimeout(() => {
-        setProjectName('Kitchen Renovation');
-        setExportFormats(['PDF', 'CSV', 'Image']);
-        setSelectedFormat('PDF');
-        setIsLoading(false);
-      }, 1000);
+      const allProjects = await getAllProjects();
+      const found = allProjects.find(p => p.id === projectId);
+      if (!found) throw new Error('Project not found');
+      setProject(found);
+      setProjectName(found.name);
+      setIsLoading(false);
     } catch (error: any) {
       logger.error(`Error loading project data: ${error.message}`);
       Alert.alert('Error', 'Failed to load project data. Please try again.');
@@ -81,31 +82,37 @@ const ExportScreen: React.FC<ExportScreenProps> = ({ navigation, route }) => {
       Alert.alert('Error', 'Please select an export format.');
       return;
     }
-    
+    if (!project) {
+      Alert.alert('Error', 'No project loaded.');
+      return;
+    }
     try {
       setIsExporting(true);
       logger.log(`Exporting project ${projectId} in ${selectedFormat} format`);
-      
-      // Simulate export process
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      // Simulate sharing
-      if (Platform.OS !== 'web') {
+      let filePath = '';
+      if (selectedFormat === 'JSON') {
+        filePath = await exportToJSON(project);
+      } else if (selectedFormat === 'CSV') {
+        filePath = await exportToCSV(project);
+      } else {
+        // Fallback to existing logic for PDF/Image
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        filePath = 'https://example.com/export.pdf';
+      }
+      if (Platform.OS !== 'web' && filePath && filePath.startsWith('/')) {
         const isAvailable = await Sharing.isAvailableAsync();
         if (isAvailable) {
-          await Sharing.shareAsync('https://example.com/export.pdf', {
+          await Sharing.shareAsync(filePath, {
             dialogTitle: `${projectName} - Tile Cutting Guide`,
-            mimeType: 'application/pdf',
-            UTI: 'public.pdf'
+            mimeType: selectedFormat === 'JSON' ? 'application/json' : selectedFormat === 'CSV' ? 'text/csv' : 'application/pdf',
+            UTI: selectedFormat === 'JSON' ? 'public.json' : selectedFormat === 'CSV' ? 'public.comma-separated-values-text' : 'public.pdf',
           });
         } else {
           Alert.alert('Sharing not available', 'Sharing is not available on this device');
         }
       } else {
-        // Web platform handling
         Alert.alert('Success', `Export completed in ${selectedFormat} format. Download started.`);
       }
-      
       setIsExporting(false);
     } catch (error: any) {
       logger.error(`Error exporting project: ${error.message}`);

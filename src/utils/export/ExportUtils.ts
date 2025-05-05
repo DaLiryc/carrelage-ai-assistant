@@ -1,3 +1,8 @@
+/**
+ * ExportUtils.ts
+ * Utilities for exporting project data in various formats (PDF, JSON, CSV).
+ * Now includes JSON and CSV export for project backup and sharing.
+ */
 import { Platform } from 'react-native';
 import RNFS from 'react-native-fs';
 import { ProjectData } from '../storage/StorageUtils';
@@ -122,4 +127,68 @@ export async function shareExportedFile(filePath: string): Promise<void> {
   // };
   // 
   // await Share.open(options);
+}
+
+/**
+ * Export a project as JSON
+ * @param project The project data
+ * @param outputFilename Optional output filename
+ * @returns Promise resolving to the path of the exported JSON file
+ */
+export async function exportToJSON(
+  project: ProjectData,
+  outputFilename?: string
+): Promise<string> {
+  try {
+    const timestamp = new Date().getTime();
+    const filename = outputFilename || `tile_project_${project.name}_${timestamp}.json`;
+    const destPath = Platform.OS === 'ios'
+      ? `${RNFS.DocumentDirectoryPath}/${filename}`
+      : `${RNFS.ExternalDirectoryPath}/${filename}`;
+    const content = JSON.stringify(project, null, 2);
+    await RNFS.writeFile(destPath, content, 'utf8');
+    return destPath;
+  } catch (error) {
+    console.error('Failed to export project as JSON:', error);
+    throw error;
+  }
+}
+
+/**
+ * Export a project as CSV
+ * @param project The project data
+ * @param outputFilename Optional output filename
+ * @returns Promise resolving to the path of the exported CSV file
+ */
+export async function exportToCSV(
+  project: ProjectData,
+  outputFilename?: string
+): Promise<string> {
+  try {
+    const timestamp = new Date().getTime();
+    const filename = outputFilename || `tile_project_${project.name}_${timestamp}.csv`;
+    const destPath = Platform.OS === 'ios'
+      ? `${RNFS.DocumentDirectoryPath}/${filename}`
+      : `${RNFS.ExternalDirectoryPath}/${filename}`;
+    // Flatten project data for CSV
+    const rows = [
+      ['Field', 'Value'],
+      ['Project Name', project.name],
+      ['Created At', new Date(project.createdAt).toISOString()],
+      ['Updated At', new Date(project.updatedAt).toISOString()],
+      ['Room Type', project.roomType || ''],
+      ['Dimensions', project.dimensions ? JSON.stringify(project.dimensions) : ''],
+      ['Unit', project.unit || ''],
+      ['Images', project.images ? project.images.join('; ') : ''],
+      ['Tile Config', project.tileConfig ? JSON.stringify(project.tileConfig) : ''],
+      ['Layout Results', project.layoutResults ? JSON.stringify(project.layoutResults) : ''],
+      ['Measurements', project.measurements ? JSON.stringify(project.measurements) : ''],
+    ];
+    const content = rows.map(row => row.map(field => `"${String(field).replace(/"/g, '""')}"`).join(',')).join('\n');
+    await RNFS.writeFile(destPath, content, 'utf8');
+    return destPath;
+  } catch (error) {
+    console.error('Failed to export project as CSV:', error);
+    throw error;
+  }
 } 
