@@ -1,6 +1,10 @@
+/**
+ * TileConfigScreen.tsx
+ * Screen for configuring tile settings.
+ */
 import React, { useState } from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
-import { Button } from 'react-native-paper';
+import { Button, Text, TextInput } from 'react-native-paper';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/types';
 import { TileConfig, TilePattern } from '../types/tileConfig';
@@ -60,49 +64,30 @@ const TileConfigScreen: React.FC<Props> = ({ navigation }) => {
   return (
     <ScrollView style={styles.container}>
       <View style={styles.content}>
-        <PatternSelector
-          selectedPattern={config.pattern}
-          onSelectPattern={(pattern: TilePattern) =>
-            setConfig((prev) => ({ ...prev, pattern }))
-          }
+        <Text style={styles.title}>Configure Tile Settings</Text>
+        <TextInput
+          label="Tile Width (cm)"
+          value={config.tileWidth}
+          onChangeText={(tileWidth) => setConfig((prev) => ({ ...prev, tileWidth }))}
+          keyboardType="numeric"
+          testID="tile-width-input"
+          style={styles.input}
         />
-
-        <ColorPicker
-          color={config.tileColor}
-          onColorChange={(tileColor) =>
-            setConfig((prev) => ({ ...prev, tileColor }))
-          }
-          label="Tile Color"
+        <TextInput
+          label="Tile Height (cm)"
+          value={config.tileHeight}
+          onChangeText={(tileHeight) => setConfig((prev) => ({ ...prev, tileHeight }))}
+          keyboardType="numeric"
+          testID="tile-height-input"
+          style={styles.input}
         />
-
-        <ColorPicker
-          color={config.groutColor}
-          onColorChange={(groutColor) =>
-            setConfig((prev) => ({ ...prev, groutColor }))
-          }
-          label="Grout Color"
+        <TextInput
+          label="Grout Width (mm)"
+          value={config.groutWidth}
+          onChangeText={(groutWidth) => setConfig((prev) => ({ ...prev, groutWidth }))}
+          keyboardType="numeric"
+          style={styles.input}
         />
-
-        <TileSizeInput
-          width={config.tileWidth}
-          height={config.tileHeight}
-          onWidthChange={(tileWidth) =>
-            setConfig((prev) => ({ ...prev, tileWidth }))
-          }
-          onHeightChange={(tileHeight) =>
-            setConfig((prev) => ({ ...prev, tileHeight }))
-          }
-          error={errors.tileSize}
-        />
-
-        <GroutWidthInput
-          width={config.groutWidth}
-          onWidthChange={(groutWidth) =>
-            setConfig((prev) => ({ ...prev, groutWidth }))
-          }
-          error={errors.groutWidth}
-        />
-
         <Button
           mode="contained"
           onPress={handleNext}
@@ -122,9 +107,15 @@ const styles = StyleSheet.create({
   content: {
     padding: 16,
   },
-  button: {
-    marginTop: 24,
+  title: {
+    fontSize: 24,
     marginBottom: 16,
+  },
+  input: {
+    marginBottom: 16,
+  },
+  button: {
+    marginTop: 8,
   },
 });
 

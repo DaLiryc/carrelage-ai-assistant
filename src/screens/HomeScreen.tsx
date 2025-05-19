@@ -23,6 +23,7 @@ import theme from '../utils/theme';
 import repository from '../utils/ProjectService';
 import { useAuth } from '../contexts/AuthContext';
 import { useOnboarding } from '../contexts/OnboardingContext';
+import { useProject } from '../contexts/ProjectContext';
 const logoImage = require('../../assets/icon.png');
 
 // Import Ionicons based on platform
@@ -53,6 +54,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const [isCreating, setIsCreating] = useState(false);
   const { width } = useWindowDimensions();
   const isTabletOrDesktop = width > 768;
+  const { projects } = useProject();
 
   // Log component mounting
   useEffect(() => {

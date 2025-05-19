@@ -49,24 +49,23 @@ export interface ProjectData {
   createdAt: number;
   updatedAt: number;
   version: number;
-  roomType: 'rectangular' | 'irregular';
+  roomType: 'rectangular' | 'l-shaped' | 'u-shaped' | 'custom';
   dimensions: {
     width: number;
     length: number;
-  } | {
-    points: Point[];
-    area: number;
-    perimeter: number;
   };
-  unit: 'feet' | 'meters';
-  images: string[]; // Array of image URIs
-  referenceObject?: {
-    realWorldLength: number;
-    pixelLength: number;
-    description: string;
+  unit: 'meters' | 'feet' | 'inches';
+  images: string[];
+  tileConfig: {
+    pattern: 'grid' | 'herringbone' | 'diagonal' | 'custom';
+    tileWidth: number;
+    tileHeight: number;
+    groutWidth: number;
+    tileColor: string;
+    groutColor: string;
+    unit: 'meters' | 'feet' | 'inches';
   };
-  tileConfig?: TileConfig;
-  layoutResults?: {
+  layoutResults: {
     totalTiles: number;
     wholeTiles: number;
     cutTiles: number;
