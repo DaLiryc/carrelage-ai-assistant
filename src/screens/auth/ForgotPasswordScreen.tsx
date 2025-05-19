@@ -3,127 +3,91 @@
  * Screen for password reset functionality.
  */
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, Alert, TouchableOpacity } from 'react-native';
-import { TextInput, Button, Text, Card, Title } from 'react-native-paper';
-import { StackNavigationProp } from '@react-navigation/stack';
-import { RouteProp } from '@react-navigation/native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Alert,
+  ActivityIndicator,
+} from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
+import TextInput from '../../components/shared/TextInput';
+import { Button as PaperButton } from 'react-native-paper';
 import theme from '../../utils/theme';
-
-// Define the navigation parameter types
-type RootStackParamList = {
-  Login: undefined;
-  Register: undefined;
-  ForgotPassword: undefined;
-};
-
-type ForgotPasswordScreenNavigationProp = StackNavigationProp<RootStackParamList, 'ForgotPassword'>;
-type ForgotPasswordScreenRouteProp = RouteProp<RootStackParamList, 'ForgotPassword'>;
+import { ForgotPasswordScreenNavigationProp } from '../../types/navigation';
 
 interface ForgotPasswordScreenProps {
   navigation: ForgotPasswordScreenNavigationProp;
-  route: ForgotPasswordScreenRouteProp;
 }
 
 const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ navigation }) => {
   const { resetPassword, error: authError, isLoading } = useAuth();
-  const [email, setEmail] = useState<string>('');
-  const [resetSent, setResetSent] = useState<boolean>(false);
-  const [formError, setFormError] = useState<string>('');
-
-  const validateForm = (): boolean => {
-    if (!email.trim()) {
-      setFormError('Email is required');
-      return false;
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      setFormError('Please enter a valid email address');
-      return false;
-    }
-
-    setFormError('');
-    return true;
-  };
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState(false);
 
   const handleResetPassword = async () => {
-    if (!validateForm()) return;
-
     try {
       await resetPassword(email);
-      setResetSent(true);
-      Alert.alert(
-        'Password Reset Email Sent',
-        'Check your email for instructions to reset your password.'
-      );
-    } catch (err) {
-      console.error('Password reset error:', err);
-      setFormError('Failed to send reset email. Please try again.');
+      setSuccess(true);
+    } catch (error: any) {
+      setError(error.message || 'Failed to send reset email. Please try again.');
     }
-  };
-
-  const navigateToLogin = () => {
-    navigation.navigate('Login');
   };
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Card style={styles.card}>
-        <Card.Content>
-          <Title style={styles.title}>Reset Password</Title>
+      <View style={styles.card}>
+        <Text style={styles.title}>Reset Password</Text>
+        <Text style={styles.subtitle}>Enter your email to receive a password reset link</Text>
 
-          {resetSent ? (
-            <View style={styles.successContainer}>
-              <Text style={styles.successText}>
-                Password reset email sent! Check your inbox for instructions to reset your password.
-              </Text>
-              <Button 
-                mode="contained" 
-                onPress={navigateToLogin}
-                style={styles.button}
-              >
-                Return to Login
-              </Button>
-            </View>
-          ) : (
-            <>
-              <Text style={styles.subtitle}>
-                Enter your email address and we'll send you instructions to reset your password.
-              </Text>
+        {/* Error message */}
+        {error && <Text style={styles.error}>{error}</Text>}
 
-              {formError ? (
-                <Text style={styles.errorText}>{formError}</Text>
-              ) : null}
-              
-              {authError ? (
-                <Text style={styles.errorText}>{authError}</Text>
-              ) : null}
+        {/* Success message */}
+        {success && (
+          <Text testID="reset-success-message" style={styles.success}>
+            Password reset email sent. Please check your inbox.
+          </Text>
+        )}
 
-              <TextInput
-                testID="email-input"
-                style={styles.input}
-                placeholder="Email"
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
+        {/* Email input */}
+        <TextInput
+          testID="email-input"
+          style={styles.input}
+          placeholder="Email"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          editable={!success}
+        />
 
-              <Button
-                testID="reset-password-button"
-                title="Reset Password"
-                onPress={handleResetPassword}
-                variant="primary"
-              />
+        {/* Reset button */}
+        {isLoading ? (
+          <ActivityIndicator size="large" color={theme.colors.primary} style={styles.loader} />
+        ) : (
+          <PaperButton
+            testID="reset-password-button"
+            mode="contained"
+            onPress={handleResetPassword}
+            style={styles.button}
+            disabled={success}
+          >
+            Reset Password
+          </PaperButton>
+        )}
 
-              <TouchableOpacity onPress={navigateToLogin} style={styles.linkContainer}>
-                <Text style={styles.link}>Back to Login</Text>
-              </TouchableOpacity>
-            </>
-          )}
-        </Card.Content>
-      </Card>
+        {/* Back to login */}
+        <PaperButton
+          mode="text"
+          onPress={() => navigation.goBack()}
+          style={styles.button}
+        >
+          Back to Login
+        </PaperButton>
+      </View>
     </ScrollView>
   );
 };
@@ -131,57 +95,54 @@ const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ navigation 
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    padding: 16,
     justifyContent: 'center',
+    alignItems: 'center',
     backgroundColor: theme.colors.background,
+    padding: theme.spacing.lg,
   },
   card: {
     width: '100%',
     maxWidth: 400,
-    alignSelf: 'center',
-    elevation: 4,
+    padding: theme.spacing.xl,
+    borderRadius: 8,
+    backgroundColor: theme.colors.surface,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   title: {
     fontSize: 24,
     fontWeight: 'bold',
-    marginBottom: 16,
+    color: theme.colors.text,
+    marginBottom: theme.spacing.xs,
     textAlign: 'center',
-    color: theme.colors.primary,
   },
   subtitle: {
-    marginBottom: 24,
+    fontSize: 16,
+    color: theme.colors.textSecondary,
+    marginBottom: theme.spacing.lg,
     textAlign: 'center',
-    color: theme.colors.text,
   },
   input: {
-    marginBottom: 16,
+    marginBottom: theme.spacing.md,
   },
   button: {
-    marginTop: 16,
-    marginBottom: 8,
+    marginTop: theme.spacing.md,
   },
-  linkContainer: {
-    alignItems: 'center',
-    marginTop: 16,
-  },
-  link: {
-    color: theme.colors.primary,
-    textDecorationLine: 'underline',
-  },
-  errorText: {
+  error: {
     color: theme.colors.error,
-    marginBottom: 16,
+    marginBottom: theme.spacing.md,
     textAlign: 'center',
   },
-  successContainer: {
-    alignItems: 'center',
-    padding: 16,
-  },
-  successText: {
-    textAlign: 'center',
-    marginBottom: 24,
+  success: {
     color: theme.colors.success,
-    fontSize: 16,
+    marginBottom: theme.spacing.md,
+    textAlign: 'center',
+  },
+  loader: {
+    marginVertical: theme.spacing.md,
   },
 });
 

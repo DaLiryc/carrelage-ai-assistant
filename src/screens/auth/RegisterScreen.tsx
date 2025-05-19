@@ -3,189 +3,108 @@
  * Screen for user registration.
  */
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, Alert, TouchableOpacity } from 'react-native';
-import { TextInput, Button, Text, Card, Title } from 'react-native-paper';
-import { StackNavigationProp } from '@react-navigation/stack';
-import { RouteProp } from '@react-navigation/native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Alert,
+  ActivityIndicator,
+} from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
+import TextInput from '../../components/shared/TextInput';
+import { Button as PaperButton } from 'react-native-paper';
 import theme from '../../utils/theme';
-
-// Define the navigation parameter types
-type RootStackParamList = {
-  Login: undefined;
-  Register: undefined;
-};
-
-type RegisterScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Register'>;
-type RegisterScreenRouteProp = RouteProp<RootStackParamList, 'Register'>;
+import { RegisterScreenNavigationProp } from '../../types/navigation';
 
 interface RegisterScreenProps {
   navigation: RegisterScreenNavigationProp;
-  route: RegisterScreenRouteProp;
 }
 
 const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
   const { register, error: authError, isLoading } = useAuth();
-  
-  const [name, setName] = useState<string>('');
-  const [email, setEmail] = useState<string>('');
-  const [password, setPassword] = useState<string>('');
-  const [confirmPassword, setConfirmPassword] = useState<string>('');
-  const [showPassword, setShowPassword] = useState<boolean>(false);
-  const [validationErrors, setValidationErrors] = useState<{
-    name?: string;
-    email?: string;
-    password?: string;
-    confirmPassword?: string;
-  }>({});
-  
-  const validateForm = (): boolean => {
-    const errors: {
-      name?: string;
-      email?: string;
-      password?: string;
-      confirmPassword?: string;
-    } = {};
-    
-    // Validate name
-    if (!name.trim()) {
-      errors.name = 'Name is required';
-    }
-    
-    // Validate email
-    if (!email.trim()) {
-      errors.email = 'Email is required';
-    } else if (!/\S+@\S+\.\S+/.test(email)) {
-      errors.email = 'Email is invalid';
-    }
-    
-    // Validate password
-    if (!password) {
-      errors.password = 'Password is required';
-    } else if (password.length < 6) {
-      errors.password = 'Password must be at least 6 characters';
-    }
-    
-    // Validate confirm password
-    if (password !== confirmPassword) {
-      errors.confirmPassword = 'Passwords do not match';
-    }
-    
-    setValidationErrors(errors);
-    return Object.keys(errors).length === 0;
-  };
-  
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [error, setError] = useState('');
+
   const handleRegister = async () => {
-    if (!validateForm()) {
+    if (password !== confirmPassword) {
+      setError('Passwords do not match');
       return;
     }
-    
+
     try {
-      await register(email, password, name);
-      Alert.alert(
-        'Registration Successful',
-        'Your account has been created successfully!',
-        [{ text: 'OK', onPress: () => navigation.navigate('Login') }]
-      );
-    } catch (error) {
-      console.error('Registration error:', error);
+      await register(email, password);
+      navigation.navigate('Login');
+    } catch (error: any) {
+      setError(error.message || 'Failed to register. Please try again.');
     }
   };
-  
-  const navigateToLogin = () => {
-    navigation.navigate('Login');
-  };
-  
+
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Card style={styles.card}>
-        <Card.Content>
-          <Title style={styles.cardTitle}>Create Account</Title>
-          
-          {authError && (
-            <Text style={styles.errorText}>{authError}</Text>
-          )}
-          
-          <TextInput
-            label="Full Name"
-            value={name}
-            onChangeText={setName}
-            style={styles.input}
-            error={!!validationErrors.name}
-            disabled={isLoading}
-          />
-          {validationErrors.name && (
-            <Text style={styles.fieldError}>{validationErrors.name}</Text>
-          )}
-          
-          <TextInput
-            label="Email"
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            style={styles.input}
-            error={!!validationErrors.email}
-            disabled={isLoading}
-            testID="email-input"
-          />
-          {validationErrors.email && (
-            <Text style={styles.fieldError}>{validationErrors.email}</Text>
-          )}
-          
-          <TextInput
-            label="Password"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry={!showPassword}
-            style={styles.input}
-            error={!!validationErrors.password}
-            right={
-              <TextInput.Icon 
-                icon={showPassword ? "eye-off" : "eye"} 
-                onPress={() => setShowPassword(!showPassword)}
-              />
-            }
-            disabled={isLoading}
-            testID="password-input"
-          />
-          {validationErrors.password && (
-            <Text style={styles.fieldError}>{validationErrors.password}</Text>
-          )}
-          
-          <TextInput
-            label="Confirm Password"
-            value={confirmPassword}
-            onChangeText={setConfirmPassword}
-            secureTextEntry={!showPassword}
-            style={styles.input}
-            error={!!validationErrors.confirmPassword}
-            disabled={isLoading}
-            testID="confirm-password-input"
-          />
-          {validationErrors.confirmPassword && (
-            <Text style={styles.fieldError}>{validationErrors.confirmPassword}</Text>
-          )}
-          
-          <Button
+      <View style={styles.card}>
+        <Text style={styles.title}>Create Account</Text>
+        <Text style={styles.subtitle}>Sign up to start creating projects</Text>
+
+        {/* Error message */}
+        {error && <Text style={styles.error}>{error}</Text>}
+
+        {/* Email input */}
+        <TextInput
+          testID="email-input"
+          style={styles.input}
+          placeholder="Email"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+        />
+
+        {/* Password input */}
+        <TextInput
+          testID="password-input"
+          style={styles.input}
+          placeholder="Password"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+        />
+
+        {/* Confirm password input */}
+        <TextInput
+          testID="confirm-password-input"
+          style={styles.input}
+          placeholder="Confirm Password"
+          value={confirmPassword}
+          onChangeText={setConfirmPassword}
+          secureTextEntry
+        />
+
+        {/* Register button */}
+        {isLoading ? (
+          <ActivityIndicator size="large" color={theme.colors.primary} style={styles.loader} />
+        ) : (
+          <PaperButton
+            testID="register-button"
             mode="contained"
             onPress={handleRegister}
             style={styles.button}
-            loading={isLoading}
-            disabled={isLoading || !name || !email || !password || !confirmPassword}
-            testID="register-button"
           >
             Register
-          </Button>
-          
-          <View style={styles.loginContainer}>
-            <Text>Already have an account? </Text>
-            <TouchableOpacity onPress={navigateToLogin}>
-              <Text style={styles.linkText}>Login</Text>
-            </TouchableOpacity>
-          </View>
-        </Card.Content>
-      </Card>
+          </PaperButton>
+        )}
+
+        {/* Back to login */}
+        <PaperButton
+          mode="text"
+          onPress={() => navigation.goBack()}
+          style={styles.button}
+        >
+          Back to Login
+        </PaperButton>
+      </View>
     </ScrollView>
   );
 };
@@ -193,43 +112,49 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    padding: 16,
     justifyContent: 'center',
-    backgroundColor: theme.themeColors.background,
+    alignItems: 'center',
+    backgroundColor: theme.colors.background,
+    padding: theme.spacing.lg,
   },
   card: {
-    marginBottom: 16,
+    width: '100%',
+    maxWidth: 400,
+    padding: theme.spacing.xl,
+    borderRadius: 8,
+    backgroundColor: theme.colors.surface,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
-  cardTitle: {
-    marginBottom: 16,
+  title: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: theme.colors.text,
+    marginBottom: theme.spacing.xs,
+    textAlign: 'center',
+  },
+  subtitle: {
+    fontSize: 16,
+    color: theme.colors.textSecondary,
+    marginBottom: theme.spacing.lg,
     textAlign: 'center',
   },
   input: {
-    marginBottom: 8,
-    backgroundColor: 'white',
+    marginBottom: theme.spacing.md,
   },
   button: {
-    marginVertical: 16,
+    marginTop: theme.spacing.md,
   },
-  loginContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginTop: 8,
-  },
-  linkText: {
-    color: theme.colors.primary,
-    fontWeight: 'bold',
-  },
-  errorText: {
+  error: {
     color: theme.colors.error,
-    marginBottom: 16,
+    marginBottom: theme.spacing.md,
     textAlign: 'center',
   },
-  fieldError: {
-    color: theme.colors.error,
-    fontSize: 12,
-    marginBottom: 8,
-    marginTop: -4,
+  loader: {
+    marginVertical: theme.spacing.md,
   },
 });
 

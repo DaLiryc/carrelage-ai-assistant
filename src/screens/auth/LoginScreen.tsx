@@ -18,6 +18,11 @@ import TextInput from '../../components/shared/TextInput';
 import Button from '../../components/shared/Button';
 import theme from '../../utils/theme';
 import { Button as PaperButton } from 'react-native-paper';
+import { LoginScreenNavigationProp } from '../../types/navigation';
+
+interface LoginScreenProps {
+  navigation: LoginScreenNavigationProp;
+}
 
 // Logo placeholder for now
 const LogoPlaceholder = () => (
@@ -26,8 +31,8 @@ const LogoPlaceholder = () => (
   </View>
 );
 
-const LoginScreen: React.FC = () => {
-  const { signIn, signInAnonymously, error: authError, isLoading } = useAuth();
+const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
+  const { login, error: authError, isLoading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -35,7 +40,7 @@ const LoginScreen: React.FC = () => {
 
   const handleLogin = async () => {
     try {
-      await signIn(email, password);
+      await login(email, password);
     } catch (error) {
       console.error('Login error:', error);
     }
@@ -43,7 +48,8 @@ const LoginScreen: React.FC = () => {
 
   const handleGuestLogin = async () => {
     try {
-      await signInAnonymously();
+      // TODO: Implement guest login
+      Alert.alert('Info', 'Guest login is not implemented yet.');
     } catch (error: any) {
       Alert.alert('Error', error.message || 'Failed to continue as guest. Please try again.');
     }
@@ -99,7 +105,7 @@ const LoginScreen: React.FC = () => {
         <PaperButton
           testID="create-account-button"
           mode="text"
-          onPress={() => {}}
+          onPress={() => navigation.navigate('Register')}
           style={styles.button}
         >
           Create Account
@@ -108,7 +114,7 @@ const LoginScreen: React.FC = () => {
         <PaperButton
           testID="forgot-password-button"
           mode="text"
-          onPress={() => {}}
+          onPress={() => navigation.navigate('ForgotPassword')}
           style={styles.button}
         >
           Forgot Password?

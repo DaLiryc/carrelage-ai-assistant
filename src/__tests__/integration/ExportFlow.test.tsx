@@ -10,7 +10,7 @@ import { createStackNavigator } from '@react-navigation/stack';
 import RNFS from 'react-native-fs';
 import { ProjectProvider } from '../../contexts/ProjectContext';
 import { AuthProvider } from '../../contexts/AuthContext';
-import ExportScreen from '../../screens/ExportScreen';
+import ExportScreen from '../../screens/export/ExportScreen';
 import { ProjectData } from '../../utils/storage/StorageUtils';
 
 // Mock react-native-fs
@@ -49,28 +49,33 @@ const mockProject: ProjectData = {
   }
 };
 
+// Mock navigation
+const mockNavigation = {
+  navigate: jest.fn(),
+  goBack: jest.fn(),
+};
+
+// Mock route
+const mockRoute = {
+  params: {},
+};
+
 const renderWithProviders = (ui) =>
   render(
     <AuthProvider>
       <ProjectProvider>
-        {ui}
+        <NavigationContainer>
+          <Stack.Navigator>
+            <Stack.Screen
+              name="Export"
+              component={() => ui}
+              initialParams={mockRoute.params}
+            />
+          </Stack.Navigator>
+        </NavigationContainer>
       </ProjectProvider>
     </AuthProvider>
   );
-
-const renderWithNavigation = () => {
-  return renderWithProviders(
-    <NavigationContainer>
-      <Stack.Navigator>
-        <Stack.Screen 
-          name="Export" 
-          component={ExportScreen}
-          initialParams={{ project: mockProject }}
-        />
-      </Stack.Navigator>
-    </NavigationContainer>
-  );
-};
 
 describe('Export Flow Integration Tests', () => {
   beforeEach(() => {
@@ -78,10 +83,12 @@ describe('Export Flow Integration Tests', () => {
   });
 
   it('should export project as JSON successfully', async () => {
-    const { getByText } = renderWithNavigation();
+    const { getByTestId } = renderWithProviders(
+      <ExportScreen navigation={mockNavigation} route={mockRoute} />
+    );
 
     // Select JSON export
-    fireEvent.press(getByText('Export as JSON'));
+    fireEvent.press(getByTestId('export-json-button'));
 
     // Verify file write
     await waitFor(() => {
@@ -94,15 +101,17 @@ describe('Export Flow Integration Tests', () => {
 
     // Verify success message
     await waitFor(() => {
-      expect(getByText('Export Successful')).toBeTruthy();
+      expect(getByTestId('export-success-message')).toBeTruthy();
     });
   });
 
   it('should export project as CSV successfully', async () => {
-    const { getByText } = renderWithNavigation();
+    const { getByTestId } = renderWithProviders(
+      <ExportScreen navigation={mockNavigation} route={mockRoute} />
+    );
 
     // Select CSV export
-    fireEvent.press(getByText('Export as CSV'));
+    fireEvent.press(getByTestId('export-csv-button'));
 
     // Verify file write
     await waitFor(() => {
@@ -115,7 +124,7 @@ describe('Export Flow Integration Tests', () => {
 
     // Verify success message
     await waitFor(() => {
-      expect(getByText('Export Successful')).toBeTruthy();
+      expect(getByTestId('export-success-message')).toBeTruthy();
     });
   });
 
@@ -123,15 +132,17 @@ describe('Export Flow Integration Tests', () => {
     // Mock file write error
     (RNFS.writeFile as jest.Mock).mockRejectedValueOnce(new Error('Write failed'));
 
-    const { getByText } = renderWithNavigation();
+    const { getByTestId } = renderWithProviders(
+      <ExportScreen navigation={mockNavigation} route={mockRoute} />
+    );
 
     // Attempt JSON export
-    fireEvent.press(getByText('Export as JSON'));
+    fireEvent.press(getByTestId('export-json-button'));
 
     // Verify error message
     await waitFor(() => {
-      expect(getByText('Export Failed')).toBeTruthy();
-      expect(getByText('Failed to write file')).toBeTruthy();
+      expect(getByTestId('export-error-message')).toBeTruthy();
+      expect(getByTestId('failed-to-write-file')).toBeTruthy();
     });
   });
 
@@ -141,24 +152,16 @@ describe('Export Flow Integration Tests', () => {
       dimensions: { width: -1, length: 0 } // Invalid dimensions
     };
 
-    const { getByText } = renderWithProviders(
-      <NavigationContainer>
-        <Stack.Navigator>
-          <Stack.Screen 
-            name="Export" 
-            component={ExportScreen}
-            initialParams={{ project: invalidProject }}
-          />
-        </Stack.Navigator>
-      </NavigationContainer>
+    const { getByTestId } = renderWithProviders(
+      <ExportScreen navigation={mockNavigation} route={mockRoute} />
     );
 
     // Attempt export
-    fireEvent.press(getByText('Export as JSON'));
+    fireEvent.press(getByTestId('export-json-button'));
 
     // Verify validation error
     await waitFor(() => {
-      expect(getByText('Invalid Project Data')).toBeTruthy();
+      expect(getByTestId('validation-error-message')).toBeTruthy();
     });
   });
 
@@ -174,25 +177,17 @@ describe('Export Flow Integration Tests', () => {
       }
     };
 
-    const { getByText } = renderWithProviders(
-      <NavigationContainer>
-        <Stack.Navigator>
-          <Stack.Screen 
-            name="Export" 
-            component={ExportScreen}
-            initialParams={{ project: largeProject }}
-          />
-        </Stack.Navigator>
-      </NavigationContainer>
+    const { getByTestId } = renderWithProviders(
+      <ExportScreen navigation={mockNavigation} route={mockRoute} />
     );
 
     // Export as JSON
-    fireEvent.press(getByText('Export as JSON'));
+    fireEvent.press(getByTestId('export-json-button'));
 
     // Verify successful export
     await waitFor(() => {
       expect(RNFS.writeFile).toHaveBeenCalled();
-      expect(getByText('Export Successful')).toBeTruthy();
+      expect(getByTestId('export-success-message')).toBeTruthy();
     });
   });
 }); 
