@@ -1,86 +1,75 @@
 # Tile Cutting Guide App
 
-A comprehensive mobile application for planning and executing tile installation projects. This app helps DIY enthusiasts and professional contractors calculate optimal tile layouts, create cutting guides, estimate material requirements, and export project details.
+A comprehensive mobile application for planning and executing tile installations with precision and efficiency.
 
 ## Features
 
-- **User Authentication**: Secure login and registration with Firebase
-- **Project Management**: Create, view, and manage multiple tiling projects
-- **Room Measurement**: Input room dimensions in various shapes
-- **Tile Configuration**: Specify tile size, pattern, and grout width
-- **Layout Preview**: Visualize the tile layout before installation
-- **Cutting Guide**: Generate precise cutting instructions for each tile
-- **Material Estimation**: Calculate required tiles, grout, adhesive, and other materials
-- **Cost Calculation**: Estimate the total cost of materials
-- **Export Functionality**: Export project details in various formats (PDF, CSV, Image)
-- **Cross-Platform**: Works on iOS, Android, and web platforms
-- **Interactive Onboarding**: Guided tutorial for new users to learn app features
+- **Project Management**: Create and manage multiple tile installation projects
+- **Room Measurements**: Input room dimensions and calculate area automatically
+- **Tile Layout**: Calculate optimal tile placement and cutting requirements
+- **Material Estimation**: Calculate required materials and costs
+- **Cutting Guide**: Generate detailed cutting instructions for each tile
 - **Pattern Tutorials**: Step-by-step guides for different tile patterns
+- **Interactive Onboarding**: Guided tutorial for new users
+- **PDF Export**: Generate professional PDF documents with project details, layouts, and cutting guides
 
 ## Technology Stack
 
-- React Native for cross-platform mobile development
-- Expo for simplified development workflow
-- Firebase for authentication and data storage
-- React Navigation for screen navigation
-- TypeScript for type safety
-- Custom UI components for consistent design
+- React Native
+- TypeScript
+- Expo
+- Firebase (Authentication & Storage)
+- React Navigation
+- AsyncStorage
+- Expo Print (PDF Generation)
 
 ## Installation
 
 1. Clone the repository:
-   ```
-   git clone https://github.com/yourusername/tile-cutting-guide-app.git
-   cd tile-cutting-guide-app
-   ```
+```bash
+git clone https://github.com/yourusername/tile-cutting-guide-app.git
+```
 
 2. Install dependencies:
-   ```
-   npm install
-   ```
+```bash
+cd tile-cutting-guide-app
+npm install
+```
 
-3. Set up Firebase:
-   - Create a Firebase project at [firebase.google.com](https://firebase.google.com)
-   - Enable Authentication (Email/Password and Anonymous)
-   - Create a Firestore database
-   - Add your Firebase configuration to the app
-
-4. Start the development server:
-   ```
-   npm start
-   ```
-
-5. Run on your preferred platform:
-   ```
-   npm run android
-   npm run ios
-   npm run web
-   ```
+3. Start the development server:
+```bash
+npm start
+```
 
 ## Project Structure
 
 ```
 src/
-├── components/        # Reusable UI components
-├── contexts/          # React contexts (Auth, Theme, etc.)
-├── navigation/        # Navigation configuration
-├── screens/           # Application screens
-├── utils/             # Utility functions and helpers
-│   ├── calculations/  # Tile layout and material calculations
-│   ├── storage/       # Data storage utilities
-│   └── validation/    # Input validation
-└── App.tsx            # Main application component
+├── components/     # Reusable UI components
+├── screens/        # Screen components
+├── navigation/     # Navigation configuration
+├── contexts/       # React contexts
+├── utils/         # Utility functions
+├── hooks/         # Custom React hooks
+├── types/         # TypeScript type definitions
+└── assets/        # Images and other static assets
 ```
 
 ## Contributing
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add some amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
 ## Acknowledgments
 
-- Thanks to all contributors who have helped shape this project
-- Special thanks to the React Native and Expo communities for their excellent documentation and support
+- React Native community
+- Expo team
+- Firebase team
+- All contributors and users
