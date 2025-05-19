@@ -4,7 +4,9 @@ import { createStackNavigator } from '@react-navigation/stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { OnboardingProvider } from './contexts/OnboardingContext';
+import { ProjectProvider } from './contexts/ProjectContext';
 import HomeScreen from './screens/HomeScreen';
+import { app } from './services/firebase/webConfig';
 
 // Import the RootStackParamList from navigation types
 import { RootStackParamList } from './navigation/types';
@@ -35,70 +37,64 @@ const AppContent = () => {
   
   return (
     <NavigationContainer>
-      <Stack.Navigator>
+      <OnboardingProvider>
         {user ? (
-          // User is signed in
-          <React.Fragment>
-            <Stack.Screen 
-              name="Home" 
-              component={HomeScreen} 
-              options={{ headerShown: false }}
-            />
-            <Stack.Screen 
-              name="Onboarding" 
-              component={require('./screens/onboarding/OnboardingScreen').default} 
-              options={{ headerShown: false }}
-            />
-            <Stack.Screen 
-              name="ProjectsList" 
-              component={require('./screens/ProjectsListScreen').default} 
-              options={{ title: 'Your Projects' }}
-            />
-            <Stack.Screen 
-              name="ProjectDetail" 
-              component={require('./screens/ProjectDetailScreen').default} 
-              options={{ title: 'Project Details' }}
-            />
-            <Stack.Screen 
-              name="Measurements" 
-              component={require('./screens/measurement/MeasurementScreen').default} 
-              options={{ title: 'Room Measurements' }}
-            />
-            <Stack.Screen 
-              name="TileConfig" 
-              component={require('./screens/TileConfigScreen').default} 
-              options={{ title: 'Tile Configuration' }}
-            />
-            <Stack.Screen 
-              name="Preview" 
-              component={require('./screens/preview/PreviewScreen').default} 
-              options={{ title: 'Layout Preview' }}
-            />
-            <Stack.Screen 
-              name="CuttingGuide" 
-              component={require('./screens/cuttingguide/CuttingGuideScreen').default} 
-              options={{ title: 'Cutting Guide' }}
-            />
-            <Stack.Screen 
-              name="MaterialEstimate" 
-              component={require('./screens/materialestimate/MaterialEstimateScreen').default} 
-              options={{ title: 'Material Estimate' }}
-            />
-            {/* Temporarily commented out due to expo-sharing module issues in web
-            <Stack.Screen 
-              name="Export" 
-              component={require('./screens/export/ExportScreen').default} 
-              options={{ title: 'Export Project' }}
-            /> */}
-            <Stack.Screen 
-              name="Help" 
-              component={require('./screens/HelpScreen').default} 
-              options={{ title: 'Help & Support' }}
-            />
-          </React.Fragment>
+          <ProjectProvider>
+            <Stack.Navigator>
+              <Stack.Screen 
+                name="Home" 
+                component={HomeScreen} 
+                options={{ headerShown: false }}
+              />
+              <Stack.Screen 
+                name="Onboarding" 
+                component={require('./screens/onboarding/OnboardingScreen').default} 
+                options={{ headerShown: false }}
+              />
+              <Stack.Screen 
+                name="ProjectsList" 
+                component={require('./screens/ProjectsListScreen').default} 
+                options={{ title: 'Your Projects' }}
+              />
+              <Stack.Screen 
+                name="ProjectDetail" 
+                component={require('./screens/ProjectDetailScreen').default} 
+                options={{ title: 'Project Details' }}
+              />
+              <Stack.Screen 
+                name="Measurements" 
+                component={require('./screens/measurement/MeasurementScreen').default} 
+                options={{ title: 'Room Measurements' }}
+              />
+              <Stack.Screen 
+                name="TileConfig" 
+                component={require('./screens/TileConfigScreen').default} 
+                options={{ title: 'Tile Configuration' }}
+              />
+              <Stack.Screen 
+                name="Preview" 
+                component={require('./screens/preview/PreviewScreen').default} 
+                options={{ title: 'Layout Preview' }}
+              />
+              <Stack.Screen 
+                name="CuttingGuide" 
+                component={require('./screens/cuttingguide/CuttingGuideScreen').default} 
+                options={{ title: 'Cutting Guide' }}
+              />
+              <Stack.Screen 
+                name="MaterialEstimate" 
+                component={require('./screens/materialestimate/MaterialEstimateScreen').default} 
+                options={{ title: 'Material Estimate' }}
+              />
+              <Stack.Screen 
+                name="Help" 
+                component={require('./screens/HelpScreen').default} 
+                options={{ title: 'Help & Support' }}
+              />
+            </Stack.Navigator>
+          </ProjectProvider>
         ) : (
-          // User is not signed in
-          <React.Fragment>
+          <Stack.Navigator>
             <Stack.Screen 
               name="Login" 
               component={require('./screens/auth/LoginScreen').default} 
@@ -114,9 +110,9 @@ const AppContent = () => {
               component={require('./screens/auth/ForgotPasswordScreen').default} 
               options={{ title: 'Reset Password' }}
             />
-          </React.Fragment>
+          </Stack.Navigator>
         )}
-      </Stack.Navigator>
+      </OnboardingProvider>
     </NavigationContainer>
   );
 };
@@ -125,12 +121,17 @@ const AppContent = () => {
 const App = () => {
   console.log('Rendering main App component');
   
+  // Ensure Firebase is initialized
+  useEffect(() => {
+    if (!app) {
+      console.error('Firebase app not initialized');
+    }
+  }, []);
+  
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <OnboardingProvider>
-          <AppContent />
-        </OnboardingProvider>
+        <AppContent />
       </AuthProvider>
     </SafeAreaProvider>
   );

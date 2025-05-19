@@ -36,9 +36,12 @@ export const PROJECT_SCHEMA_VERSION = 1;
 
 // Custom error class for storage operations
 export class StorageError extends Error {
-  constructor(message: string, public code: string) {
+  code: string;
+  
+  constructor(message: string, code: string) {
     super(message);
     this.name = 'StorageError';
+    this.code = code;
   }
 }
 

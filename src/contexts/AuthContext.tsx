@@ -2,8 +2,9 @@
  * AuthContext.tsx
  * Context provider for authentication state and methods.
  */
-import React, { createContext, useContext, useState, useCallback } from 'react';
-import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'firebase/auth';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from 'firebase/auth';
+import { auth } from '../services/firebase/webConfig';
 
 export interface AuthContextType {
   user: any | null;
@@ -19,9 +20,17 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<any | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const auth = getAuth();
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setUser(user);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   const login = useCallback(async (email: string, password: string) => {
     try {
@@ -35,7 +44,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setLoading(false);
     }
-  }, [auth]);
+  }, []);
 
   const register = useCallback(async (email: string, password: string) => {
     try {
@@ -49,7 +58,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setLoading(false);
     }
-  }, [auth]);
+  }, []);
 
   const resetPassword = useCallback(async (email: string) => {
     try {
@@ -62,7 +71,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setLoading(false);
     }
-  }, [auth]);
+  }, []);
 
   const logout = useCallback(async () => {
     try {
@@ -76,7 +85,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setLoading(false);
     }
-  }, [auth]);
+  }, []);
 
   const value = {
     user,

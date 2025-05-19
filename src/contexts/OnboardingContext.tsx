@@ -14,6 +14,7 @@ interface OnboardingContextType {
   hasCompletedOnboarding: boolean;
   completeOnboarding: () => Promise<void>;
   showOnboarding: () => void;
+  shouldShowOnboarding: boolean;
 }
 
 const OnboardingContext = createContext<OnboardingContextType | undefined>(undefined);
@@ -24,6 +25,7 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export const OnboardingProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(true);
+  const [shouldShowOnboarding, setShouldShowOnboarding] = useState(false);
   const navigation = useNavigation<NavigationProp>();
   const logger = useLogger('OnboardingContext');
 
@@ -31,14 +33,22 @@ export const OnboardingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     checkOnboardingStatus();
   }, []);
 
+  useEffect(() => {
+    if (shouldShowOnboarding && navigation) {
+      logger.log('Navigating to onboarding screen');
+      navigation.navigate('Onboarding');
+    }
+  }, [shouldShowOnboarding, navigation]);
+
   const checkOnboardingStatus = async () => {
     try {
       const value = await AsyncStorage.getItem(ONBOARDING_COMPLETED_KEY);
-      setHasCompletedOnboarding(value === 'true');
+      const completed = value === 'true';
+      setHasCompletedOnboarding(completed);
       
-      if (value !== 'true') {
-        logger.log('First time user detected, showing onboarding');
-        navigation.navigate('Onboarding');
+      if (!completed) {
+        logger.log('First time user detected, will show onboarding');
+        setShouldShowOnboarding(true);
       }
     } catch (error) {
       logger.error('Error checking onboarding status:', error);
@@ -49,6 +59,7 @@ export const OnboardingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     try {
       await AsyncStorage.setItem(ONBOARDING_COMPLETED_KEY, 'true');
       setHasCompletedOnboarding(true);
+      setShouldShowOnboarding(false);
       logger.log('Onboarding completed and saved');
     } catch (error) {
       logger.error('Error saving onboarding status:', error);
@@ -56,7 +67,7 @@ export const OnboardingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   };
 
   const showOnboarding = () => {
-    navigation.navigate('Onboarding');
+    setShouldShowOnboarding(true);
   };
 
   return (
@@ -65,6 +76,7 @@ export const OnboardingProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         hasCompletedOnboarding,
         completeOnboarding,
         showOnboarding,
+        shouldShowOnboarding,
       }}
     >
       {children}
