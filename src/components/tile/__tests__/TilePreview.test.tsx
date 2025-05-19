@@ -38,8 +38,8 @@ describe('TilePreview', () => {
   });
 
   it('renders with default accessibility props', () => {
-    const { getByRole } = render(<TilePreview {...defaultProps} />);
-    const preview = getByRole('image');
+    const { getByLabelText } = render(<TilePreview {...defaultProps} />);
+    const preview = getByLabelText(/tile pattern preview|custom preview/i);
     
     expect(preview).toBeTruthy();
     expect(preview.props.accessibilityLabel).toBe('Tile pattern preview');
@@ -53,8 +53,8 @@ describe('TilePreview', () => {
       accessibilityHint: 'Custom hint',
     };
 
-    const { getByRole } = render(<TilePreview {...customProps} />);
-    const preview = getByRole('image');
+    const { getByLabelText } = render(<TilePreview {...customProps} />);
+    const preview = getByLabelText(/tile pattern preview|custom preview/i);
     
     expect(preview.props.accessibilityLabel).toBe('Custom preview');
     expect(preview.props.accessibilityHint).toBe('Custom hint');
@@ -78,11 +78,11 @@ describe('TilePreview', () => {
 
   it('handles accessibility actions', () => {
     const onAccessibilityAction = jest.fn();
-    const { getByRole } = render(
+    const { getByLabelText } = render(
       <TilePreview {...defaultProps} onAccessibilityAction={onAccessibilityAction} />
     );
     
-    const preview = getByRole('image');
+    const preview = getByLabelText(/tile pattern preview|custom preview/i);
     fireEvent(preview, 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
     
     expect(onAccessibilityAction).toHaveBeenCalledWith(
@@ -99,8 +99,8 @@ describe('TilePreview', () => {
       tileHeight: 'invalid',
     };
 
-    const { getByRole } = render(<TilePreview {...defaultProps} config={invalidConfig} />);
-    const preview = getByRole('image');
+    const { getByLabelText } = render(<TilePreview {...defaultProps} config={invalidConfig} />);
+    const preview = getByLabelText(/tile pattern preview|custom preview/i);
     
     expect(preview).toBeTruthy();
     expect(preview.props.accessibilityLabel).toBe('Tile pattern preview');
@@ -111,8 +111,8 @@ describe('TilePreview', () => {
     
     patterns.forEach(pattern => {
       const config = { ...mockConfig, pattern };
-      const { getByRole } = render(<TilePreview {...defaultProps} config={config} />);
-      const preview = getByRole('image');
+      const { getByLabelText } = render(<TilePreview {...defaultProps} config={config} />);
+      const preview = getByLabelText(/tile pattern preview|custom preview/i);
       
       expect(preview).toBeTruthy();
     });

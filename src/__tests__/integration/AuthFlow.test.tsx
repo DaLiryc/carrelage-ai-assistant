@@ -37,6 +37,13 @@ const renderWithNavigation = () => {
   );
 };
 
+const renderWithProviders = (ui) =>
+  render(
+    <AuthProvider>
+      {ui}
+    </AuthProvider>
+  );
+
 describe('Authentication Flow Integration Tests', () => {
   beforeEach(() => {
     jest.clearAllMocks();

@@ -1,3 +1,7 @@
+/**
+ * ForgotPasswordScreen.tsx
+ * Screen for password reset functionality.
+ */
 import React, { useState } from 'react';
 import { View, StyleSheet, ScrollView, Alert, TouchableOpacity } from 'react-native';
 import { TextInput, Button, Text, Card, Title } from 'react-native-paper';
@@ -102,6 +106,7 @@ const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ navigation 
                 onChangeText={setEmail}
                 keyboardType="email-address"
                 autoCapitalize="none"
+                testID="email-input"
                 style={styles.input}
                 mode="outlined"
               />
@@ -113,7 +118,7 @@ const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ navigation 
                 disabled={isLoading}
                 style={styles.button}
               >
-                Send Reset Email
+                Reset Password
               </Button>
 
               <TouchableOpacity onPress={navigateToLogin} style={styles.linkContainer}>

@@ -9,6 +9,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import RNFS from 'react-native-fs';
 import { ProjectProvider } from '../../contexts/ProjectContext';
+import { AuthProvider } from '../../contexts/AuthContext';
 import ExportScreen from '../../screens/ExportScreen';
 import { ProjectData } from '../../utils/storage/StorageUtils';
 
@@ -48,18 +49,25 @@ const mockProject: ProjectData = {
   }
 };
 
-const renderWithNavigation = () => {
-  return render(
-    <NavigationContainer>
+const renderWithProviders = (ui) =>
+  render(
+    <AuthProvider>
       <ProjectProvider>
-        <Stack.Navigator>
-          <Stack.Screen 
-            name="Export" 
-            component={ExportScreen}
-            initialParams={{ project: mockProject }}
-          />
-        </Stack.Navigator>
+        {ui}
       </ProjectProvider>
+    </AuthProvider>
+  );
+
+const renderWithNavigation = () => {
+  return renderWithProviders(
+    <NavigationContainer>
+      <Stack.Navigator>
+        <Stack.Screen 
+          name="Export" 
+          component={ExportScreen}
+          initialParams={{ project: mockProject }}
+        />
+      </Stack.Navigator>
     </NavigationContainer>
   );
 };
@@ -133,17 +141,15 @@ describe('Export Flow Integration Tests', () => {
       dimensions: { width: -1, length: 0 } // Invalid dimensions
     };
 
-    const { getByText } = render(
+    const { getByText } = renderWithProviders(
       <NavigationContainer>
-        <ProjectProvider>
-          <Stack.Navigator>
-            <Stack.Screen 
-              name="Export" 
-              component={ExportScreen}
-              initialParams={{ project: invalidProject }}
-            />
-          </Stack.Navigator>
-        </ProjectProvider>
+        <Stack.Navigator>
+          <Stack.Screen 
+            name="Export" 
+            component={ExportScreen}
+            initialParams={{ project: invalidProject }}
+          />
+        </Stack.Navigator>
       </NavigationContainer>
     );
 
@@ -168,17 +174,15 @@ describe('Export Flow Integration Tests', () => {
       }
     };
 
-    const { getByText } = render(
+    const { getByText } = renderWithProviders(
       <NavigationContainer>
-        <ProjectProvider>
-          <Stack.Navigator>
-            <Stack.Screen 
-              name="Export" 
-              component={ExportScreen}
-              initialParams={{ project: largeProject }}
-            />
-          </Stack.Navigator>
-        </ProjectProvider>
+        <Stack.Navigator>
+          <Stack.Screen 
+            name="Export" 
+            component={ExportScreen}
+            initialParams={{ project: largeProject }}
+          />
+        </Stack.Navigator>
       </NavigationContainer>
     );
 

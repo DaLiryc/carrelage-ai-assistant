@@ -1,3 +1,7 @@
+/**
+ * LoginScreen.tsx
+ * Screen for user login.
+ */
 import React, { useState } from 'react';
 import {
   View,
@@ -13,6 +17,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import TextInput from '../../components/shared/TextInput';
 import Button from '../../components/shared/Button';
 import theme from '../../utils/theme';
+import { Button as PaperButton } from 'react-native-paper';
 
 // Logo placeholder for now
 const LogoPlaceholder = () => (
@@ -21,39 +26,21 @@ const LogoPlaceholder = () => (
   </View>
 );
 
-// Types
-interface LoginScreenProps {
-  navigation: any;
-}
-
-const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
+const LoginScreen: React.FC = () => {
   const { signIn, signInAnonymously, error: authError, isLoading } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
 
-  // Handle login
   const handleLogin = async () => {
-    // Validate fields
-    if (!email.trim()) {
-      setError('Email is required');
-      return;
-    }
-    if (!password.trim()) {
-      setError('Password is required');
-      return;
-    }
-
     try {
-      setError('');
-      await signIn(email.trim(), password);
-    } catch (error: any) {
-      setError(error.message || 'Login failed. Please try again.');
+      await signIn(email, password);
+    } catch (error) {
+      console.error('Login error:', error);
     }
   };
 
-  // Handle anonymous login
   const handleGuestLogin = async () => {
     try {
       await signInAnonymously();
@@ -62,40 +49,26 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
     }
   };
 
-  // Navigate to register screen
-  const handleRegister = () => {
-    navigation.navigate('Register');
-  };
-
-  // Navigate to forgot password screen
-  const handleForgotPassword = () => {
-    navigation.navigate('ForgotPassword');
-  };
-
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.card}>
         {/* Logo */}
         <LogoPlaceholder />
 
-        <Text style={styles.title}>Log In</Text>
+        <Text style={styles.title}>Login</Text>
         <Text style={styles.subtitle}>Sign in to access your projects</Text>
 
         {/* Error message */}
-        {(error || authError) && (
-          <Text style={styles.errorText}>
-            {error || authError}
-          </Text>
-        )}
+        {error && <Text style={styles.error}>{error}</Text>}
 
         {/* Email input */}
         <TextInput
           label="Email"
           value={email}
           onChangeText={setEmail}
-          placeholder="Enter your email"
           keyboardType="email-address"
           autoCapitalize="none"
+          testID="email-input"
           style={styles.input}
         />
 
@@ -104,41 +77,34 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
           label="Password"
           value={password}
           onChangeText={setPassword}
-          placeholder="Enter your password"
           secureTextEntry={!showPassword}
           rightIcon={showPassword ? 'eye-off' : 'eye'}
           onRightIconPress={() => setShowPassword(!showPassword)}
+          testID="password-input"
           style={styles.input}
         />
-
-        {/* Forgot password link */}
-        <TouchableOpacity onPress={handleForgotPassword} style={styles.forgotPasswordContainer}>
-          <Text style={styles.forgotPasswordText}>Forgot password?</Text>
-        </TouchableOpacity>
 
         {/* Login button */}
         {isLoading ? (
           <ActivityIndicator size="large" color={theme.colors.primary} style={styles.loader} />
         ) : (
-          <Button
-            title="Log In"
-            onPress={handleLogin}
-            style={styles.button}
-          />
+          <PaperButton mode="contained" onPress={handleLogin} style={styles.button}>
+            Login
+          </PaperButton>
         )}
-
-        {/* Register link */}
-        <View style={styles.registerContainer}>
-          <Text style={styles.registerText}>Don't have an account? </Text>
-          <TouchableOpacity onPress={handleRegister}>
-            <Text style={styles.registerLink}>Sign Up</Text>
-          </TouchableOpacity>
-        </View>
 
         {/* Guest login */}
         <TouchableOpacity onPress={handleGuestLogin} style={styles.guestLoginContainer}>
           <Text style={styles.guestLoginText}>Continue without an account</Text>
         </TouchableOpacity>
+
+        <PaperButton mode="text" onPress={() => {}} style={styles.button}>
+          Create Account
+        </PaperButton>
+
+        <PaperButton mode="text" onPress={() => {}} style={styles.button}>
+          Forgot Password?
+        </PaperButton>
       </View>
     </ScrollView>
   );
@@ -199,30 +165,10 @@ const styles = StyleSheet.create({
   button: {
     marginTop: theme.spacing.md,
   },
-  forgotPasswordContainer: {
-    alignSelf: 'flex-end',
-    marginBottom: theme.spacing.md,
-  },
-  forgotPasswordText: {
-    color: theme.colors.primary,
-    fontSize: 14,
-  },
-  errorText: {
-    color: theme.colors.error,
+  error: {
+    color: 'red',
     marginBottom: theme.spacing.md,
     textAlign: 'center',
-  },
-  registerContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginTop: theme.spacing.lg,
-  },
-  registerText: {
-    color: theme.colors.textSecondary,
-  },
-  registerLink: {
-    color: theme.colors.primary,
-    fontWeight: 'bold',
   },
   guestLoginContainer: {
     marginTop: theme.spacing.xl,

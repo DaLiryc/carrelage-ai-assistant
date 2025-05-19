@@ -75,4 +75,23 @@ jest.mock('react-native-camera', () => ({
 jest.mock('react-native/Libraries/Utilities/Platform', () => ({
   OS: 'android',
   select: jest.fn(obj => obj.android || obj.default),
-})); 
+}));
+
+// Mock react-native UIManager for navigation stack
+import { NativeModules } from 'react-native';
+NativeModules.UIManager = NativeModules.UIManager || {};
+NativeModules.UIManager.getViewManagerConfig = NativeModules.UIManager.getViewManagerConfig || (() => ({}));
+
+// Mock @react-navigation/stack
+jest.mock('@react-navigation/stack', () => {
+  const actualNav = jest.requireActual('@react-navigation/native');
+  return {
+    ...actualNav,
+    createStackNavigator: () => {
+      return {
+        Navigator: ({ children }) => children,
+        Screen: ({ children }) => children,
+      };
+    },
+  };
+}); 

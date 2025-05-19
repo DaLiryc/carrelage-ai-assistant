@@ -1,3 +1,7 @@
+/**
+ * RegisterScreen.tsx
+ * Screen for user registration.
+ */
 import React, { useState } from 'react';
 import { View, StyleSheet, ScrollView, Alert, TouchableOpacity } from 'react-native';
 import { TextInput, Button, Text, Card, Title } from 'react-native-paper';
@@ -21,7 +25,7 @@ interface RegisterScreenProps {
 }
 
 const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
-  const { signUp, error: authError, isLoading } = useAuth();
+  const { register, error: authError, isLoading } = useAuth();
   
   const [name, setName] = useState<string>('');
   const [email, setEmail] = useState<string>('');
@@ -77,14 +81,14 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
     }
     
     try {
-      await signUp(email, password, name);
+      await register(email, password, name);
       Alert.alert(
         'Registration Successful',
         'Your account has been created successfully!',
         [{ text: 'OK', onPress: () => navigation.navigate('Login') }]
       );
     } catch (error) {
-      // Error is handled in the AuthContext
+      console.error('Registration error:', error);
     }
   };
   
@@ -123,6 +127,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
             style={styles.input}
             error={!!validationErrors.email}
             disabled={isLoading}
+            testID="email-input"
           />
           {validationErrors.email && (
             <Text style={styles.fieldError}>{validationErrors.email}</Text>
@@ -142,6 +147,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
               />
             }
             disabled={isLoading}
+            testID="password-input"
           />
           {validationErrors.password && (
             <Text style={styles.fieldError}>{validationErrors.password}</Text>
@@ -155,6 +161,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
             style={styles.input}
             error={!!validationErrors.confirmPassword}
             disabled={isLoading}
+            testID="confirm-password-input"
           />
           {validationErrors.confirmPassword && (
             <Text style={styles.fieldError}>{validationErrors.confirmPassword}</Text>

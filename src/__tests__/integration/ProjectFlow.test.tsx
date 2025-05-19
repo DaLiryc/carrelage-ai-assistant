@@ -9,6 +9,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ProjectProvider } from '../../contexts/ProjectContext';
+import { AuthProvider } from '../../contexts/AuthContext';
 import HomeScreen from '../../screens/HomeScreen';
 import ProjectScreen from '../../screens/ProjectScreen';
 import RoomTypeScreen from '../../screens/RoomTypeScreen';
@@ -36,19 +37,30 @@ const Stack = createStackNavigator();
 const renderWithNavigation = () => {
   return render(
     <NavigationContainer>
-      <ProjectProvider>
-        <Stack.Navigator>
-          <Stack.Screen name="Home" component={HomeScreen} />
-          <Stack.Screen name="Project" component={ProjectScreen} />
-          <Stack.Screen name="RoomType" component={RoomTypeScreen} />
-          <Stack.Screen name="RoomDimensions" component={RoomDimensionsScreen} />
-          <Stack.Screen name="TileConfig" component={TileConfigScreen} />
-          <Stack.Screen name="Export" component={ExportScreen} />
-        </Stack.Navigator>
-      </ProjectProvider>
+      <AuthProvider>
+        <ProjectProvider>
+          <Stack.Navigator>
+            <Stack.Screen name="Home" component={HomeScreen} />
+            <Stack.Screen name="Project" component={ProjectScreen} />
+            <Stack.Screen name="RoomType" component={RoomTypeScreen} />
+            <Stack.Screen name="RoomDimensions" component={RoomDimensionsScreen} />
+            <Stack.Screen name="TileConfig" component={TileConfigScreen} />
+            <Stack.Screen name="Export" component={ExportScreen} />
+          </Stack.Navigator>
+        </ProjectProvider>
+      </AuthProvider>
     </NavigationContainer>
   );
 };
+
+const renderWithProviders = (ui) =>
+  render(
+    <AuthProvider>
+      <ProjectProvider>
+        {ui}
+      </ProjectProvider>
+    </AuthProvider>
+  );
 
 describe('Project Flow Integration Tests', () => {
   beforeEach(() => {
