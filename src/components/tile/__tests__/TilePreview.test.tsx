@@ -8,16 +8,9 @@ import { AccessibilityInfo } from 'react-native';
 import TilePreview from '../TilePreview';
 
 // Mock AccessibilityInfo
-jest.mock('react-native', () => {
-  const RN = jest.requireActual('react-native');
-  return {
-    ...RN,
-    AccessibilityInfo: {
-      ...RN.AccessibilityInfo,
-      announceForAccessibility: jest.fn(),
-    },
-  };
-});
+jest.mock('react-native/Libraries/Components/AccessibilityInfo/AccessibilityInfo', () => ({
+  announceForAccessibility: jest.fn(),
+}));
 
 describe('TilePreview', () => {
   const mockConfig = {

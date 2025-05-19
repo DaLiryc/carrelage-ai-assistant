@@ -136,6 +136,14 @@ const theme = {
     caption: {
       fontSize: 14,
     },
+    fontSize: {
+      lg: 18,
+      md: 16,
+      sm: 14,
+      xl: 20,
+      xxl: 24,
+      xs: 12,
+    },
   },
   borderRadius: {
     sm: 4,

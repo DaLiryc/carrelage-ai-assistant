@@ -15,11 +15,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import TextInput from '../../components/shared/TextInput';
 import { Button as PaperButton } from 'react-native-paper';
 import theme from '../../utils/theme';
-import { ForgotPasswordScreenNavigationProp } from '../../types/navigation';
-
-interface ForgotPasswordScreenProps {
-  navigation: ForgotPasswordScreenNavigationProp;
-}
+import { ForgotPasswordScreenProps } from '../../types/navigation';
 
 const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ navigation }) => {
   const { resetPassword, error: authError, isLoading } = useAuth();
@@ -43,7 +39,7 @@ const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ navigation 
         <Text style={styles.subtitle}>Enter your email to receive a password reset link</Text>
 
         {/* Error message */}
-        {error && <Text style={styles.error}>{error}</Text>}
+        {error && <Text testID="reset-error-message" style={styles.error}>{error}</Text>}
 
         {/* Success message */}
         {success && (
@@ -81,6 +77,7 @@ const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ navigation 
 
         {/* Back to login */}
         <PaperButton
+          testID="back-to-login-button"
           mode="text"
           onPress={() => navigation.goBack()}
           style={styles.button}

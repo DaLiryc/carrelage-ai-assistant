@@ -4,11 +4,10 @@
  * Tests cover user registration, login, and password reset functionality.
  */
 import React from 'react';
-import { render, fireEvent, waitFor } from '@testing-library/react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { fireEvent, waitFor } from '@testing-library/react-native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
-import { AuthProvider } from '../../contexts/AuthContext';
+import { render } from '../../utils/test-utils';
 import LoginScreen from '../../screens/auth/LoginScreen';
 import RegisterScreen from '../../screens/auth/RegisterScreen';
 import ForgotPasswordScreen from '../../screens/auth/ForgotPasswordScreen';
@@ -54,43 +53,32 @@ const mockRoute = {
 
 const renderWithNavigation = () => {
   return render(
-    <NavigationContainer>
-      <AuthProvider>
-        <Stack.Navigator>
-          <Stack.Screen
-            name="Login"
-            component={() => <LoginScreen navigation={mockNavigation} route={mockRoute} />}
+    <Stack.Navigator>
+      <Stack.Screen
+        name="Login"
+        component={() => <LoginScreen navigation={mockNavigation} route={mockRoute} />}
+      />
+      <Stack.Screen
+        name="Register"
+        component={() => (
+          <RegisterScreen
+            navigation={mockNavigation}
+            route={{ ...mockRoute, name: 'Register', params: undefined }}
           />
-          <Stack.Screen
-            name="Register"
-            component={() => (
-              <RegisterScreen
-                navigation={mockNavigation}
-                route={{ ...mockRoute, name: 'Register', params: undefined }}
-              />
-            )}
+        )}
+      />
+      <Stack.Screen
+        name="ForgotPassword"
+        component={() => (
+          <ForgotPasswordScreen
+            navigation={mockNavigation}
+            route={{ ...mockRoute, name: 'ForgotPassword', params: undefined }}
           />
-          <Stack.Screen
-            name="ForgotPassword"
-            component={() => (
-              <ForgotPasswordScreen
-                navigation={mockNavigation}
-                route={{ ...mockRoute, name: 'ForgotPassword', params: undefined }}
-              />
-            )}
-          />
-        </Stack.Navigator>
-      </AuthProvider>
-    </NavigationContainer>
+        )}
+      />
+    </Stack.Navigator>
   );
 };
-
-const renderWithProviders = (ui) =>
-  render(
-    <AuthProvider>
-      {ui}
-    </AuthProvider>
-  );
 
 describe('Authentication Flow Integration Tests', () => {
   beforeEach(() => {
@@ -201,7 +189,7 @@ describe('Authentication Flow Integration Tests', () => {
 
     // Verify validation error
     await waitFor(() => {
-      expect(getByTestId('email-validation-error')).toBeTruthy();
+      expect(getByTestId('email-error-message')).toBeTruthy();
     });
   });
 }); 

@@ -18,11 +18,7 @@ import TextInput from '../../components/shared/TextInput';
 import Button from '../../components/shared/Button';
 import theme from '../../utils/theme';
 import { Button as PaperButton } from 'react-native-paper';
-import { LoginScreenNavigationProp } from '../../types/navigation';
-
-interface LoginScreenProps {
-  navigation: LoginScreenNavigationProp;
-}
+import { LoginScreenProps } from '../../types/navigation';
 
 // Logo placeholder for now
 const LogoPlaceholder = () => (
@@ -65,7 +61,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
         <Text style={styles.subtitle}>Sign in to access your projects</Text>
 
         {/* Error message */}
-        {error && <Text style={styles.error}>{error}</Text>}
+        {error && <Text testID="login-error-message" style={styles.error}>{error}</Text>}
 
         {/* Email input */}
         <TextInput
@@ -92,13 +88,13 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
         {isLoading ? (
           <ActivityIndicator size="large" color={theme.colors.primary} style={styles.loader} />
         ) : (
-          <PaperButton mode="contained" onPress={handleLogin} style={styles.button}>
+          <PaperButton testID="login-button" mode="contained" onPress={handleLogin} style={styles.button}>
             Login
           </PaperButton>
         )}
 
         {/* Guest login */}
-        <TouchableOpacity onPress={handleGuestLogin} style={styles.guestLoginContainer}>
+        <TouchableOpacity testID="guest-login-button" onPress={handleGuestLogin} style={styles.guestLoginContainer}>
           <Text style={styles.guestLoginText}>Continue without an account</Text>
         </TouchableOpacity>
 

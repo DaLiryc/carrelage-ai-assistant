@@ -15,11 +15,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import TextInput from '../../components/shared/TextInput';
 import { Button as PaperButton } from 'react-native-paper';
 import theme from '../../utils/theme';
-import { RegisterScreenNavigationProp } from '../../types/navigation';
-
-interface RegisterScreenProps {
-  navigation: RegisterScreenNavigationProp;
-}
+import { RegisterScreenProps } from '../../types/navigation';
 
 const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
   const { register, error: authError, isLoading } = useAuth();
@@ -49,7 +45,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
         <Text style={styles.subtitle}>Sign up to start creating projects</Text>
 
         {/* Error message */}
-        {error && <Text style={styles.error}>{error}</Text>}
+        {error && <Text testID="email-error-message" style={styles.error}>{error}</Text>}
 
         {/* Email input */}
         <TextInput
@@ -98,6 +94,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
 
         {/* Back to login */}
         <PaperButton
+          testID="back-to-login-button"
           mode="text"
           onPress={() => navigation.goBack()}
           style={styles.button}
