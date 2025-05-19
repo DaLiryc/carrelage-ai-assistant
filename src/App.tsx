@@ -3,6 +3,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { OnboardingProvider } from './contexts/OnboardingContext';
 import HomeScreen from './screens/HomeScreen';
 
 // Import the RootStackParamList from navigation types
@@ -41,6 +42,11 @@ const AppContent = () => {
             <Stack.Screen 
               name="Home" 
               component={HomeScreen} 
+              options={{ headerShown: false }}
+            />
+            <Stack.Screen 
+              name="Onboarding" 
+              component={require('./screens/onboarding/OnboardingScreen').default} 
               options={{ headerShown: false }}
             />
             <Stack.Screen 
@@ -122,7 +128,9 @@ const App = () => {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <AppContent />
+        <OnboardingProvider>
+          <AppContent />
+        </OnboardingProvider>
       </AuthProvider>
     </SafeAreaProvider>
   );

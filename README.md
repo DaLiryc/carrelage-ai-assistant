@@ -14,6 +14,8 @@ A comprehensive mobile application for planning and executing tile installation 
 - **Cost Calculation**: Estimate the total cost of materials
 - **Export Functionality**: Export project details in various formats (PDF, CSV, Image)
 - **Cross-Platform**: Works on iOS, Android, and web platforms
+- **Interactive Onboarding**: Guided tutorial for new users to learn app features
+- **Pattern Tutorials**: Step-by-step guides for different tile patterns
 
 ## Technology Stack
 

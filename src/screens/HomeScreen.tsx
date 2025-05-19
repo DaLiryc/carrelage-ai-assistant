@@ -22,6 +22,7 @@ import { useLogger } from '../utils/Logger';
 import theme from '../utils/theme';
 import repository from '../utils/ProjectService';
 import { useAuth } from '../contexts/AuthContext';
+import { useOnboarding } from '../contexts/OnboardingContext';
 const logoImage = require('../../assets/icon.png');
 
 // Import Ionicons based on platform
@@ -45,6 +46,7 @@ type HomeScreenProps = {
 const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const logger = useLogger('HomeScreen');
   const { user, logout } = useAuth();
+  const { showOnboarding } = useOnboarding();
   const [modalVisible, setModalVisible] = useState(false);
   const [projectName, setProjectName] = useState('');
   const [projectNameError, setProjectNameError] = useState('');
@@ -127,6 +129,12 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     }
   };
 
+  // Handle showing onboarding
+  const handleShowOnboarding = () => {
+    logger.log('Showing onboarding screen');
+    showOnboarding();
+  };
+
   // Render feature card
   const renderFeatureCard = (
     title: string, 
@@ -180,15 +188,26 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
                 </Text>
               </View>
             </View>
-            <TouchableOpacity 
-              style={styles.logoutButton} 
-              onPress={handleLogout}
-              accessibilityLabel="Log out"
-              accessibilityRole="button"
-            >
-              <Ionicons name="log-out-outline" size={24} color={theme.colors.primary} />
-              <Text style={styles.logoutText}>Log Out</Text>
-            </TouchableOpacity>
+            <View style={styles.headerButtons}>
+              <TouchableOpacity 
+                style={styles.headerButton} 
+                onPress={handleShowOnboarding}
+                accessibilityLabel="Show app tutorial"
+                accessibilityRole="button"
+              >
+                <Ionicons name="help-circle-outline" size={24} color={theme.colors.primary} />
+                <Text style={styles.headerButtonText}>Tutorial</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.headerButton} 
+                onPress={handleLogout}
+                accessibilityLabel="Log out"
+                accessibilityRole="button"
+              >
+                <Ionicons name="log-out-outline" size={24} color={theme.colors.primary} />
+                <Text style={styles.headerButtonText}>Log Out</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
 
@@ -360,16 +379,20 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.fontSize.sm,
     color: theme.colors.textSecondary,
   },
-  logoutButton: {
+  headerButtons: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: theme.spacing.sm,
-    borderRadius: theme.borderRadius.md,
+    gap: 16,
   },
-  logoutText: {
-    marginLeft: theme.spacing.xs,
+  headerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    padding: 8,
+  },
+  headerButtonText: {
     color: theme.colors.primary,
-    fontSize: theme.typography.fontSize.sm,
+    fontSize: 16,
     fontWeight: '500',
   },
   scrollContainer: {

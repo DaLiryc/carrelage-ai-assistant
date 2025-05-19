@@ -26,4 +26,5 @@ export type RootStackParamList = {
   Export: { projectId: string };
   Help: undefined;
   PatternTutorials: undefined;
+  Onboarding: undefined;
 }; 

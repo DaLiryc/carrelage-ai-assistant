@@ -12,6 +12,7 @@ import PreviewScreen from '../screens/preview/PreviewScreen';
 import CuttingGuideScreen from '../screens/preview/CuttingGuideScreen';
 import MaterialEstimateScreen from '../screens/MaterialEstimateScreen';
 import PatternTutorialsScreen from '../screens/PatternTutorialsScreen';
+import OnboardingScreen from '../screens/onboarding/OnboardingScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -70,6 +71,11 @@ const AppNavigator: React.FC = () => {
         name="PatternTutorials"
         component={PatternTutorialsScreen}
         options={{ title: 'Pattern Tutorials' }}
+      />
+      <Stack.Screen
+        name="Onboarding"
+        component={OnboardingScreen}
+        options={{ headerShown: false }}
       />
     </Stack.Navigator>
   );
