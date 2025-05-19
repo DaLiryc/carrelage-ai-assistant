@@ -122,4 +122,40 @@ jest.mock('firebase/auth', () => ({
   createUserWithEmailAndPassword: jest.fn(),
   sendPasswordResetEmail: jest.fn(),
   signOut: jest.fn(),
-})); 
+}));
+
+// Mock expo modules
+jest.mock('expo-print', () => ({
+  printAsync: jest.fn(),
+  printToFileAsync: jest.fn(),
+}));
+
+jest.mock('expo-sharing', () => ({
+  shareAsync: jest.fn(),
+  isAvailableAsync: jest.fn(() => Promise.resolve(true)),
+}));
+
+// Mock @expo/vector-icons
+jest.mock('@expo/vector-icons', () => ({
+  Ionicons: 'Ionicons',
+  MaterialIcons: 'MaterialIcons',
+  FontAwesome: 'FontAwesome',
+}));
+
+// Mock BackHandler for web
+jest.mock('react-native/Libraries/BackHandler/BackHandler', () => ({
+  addEventListener: jest.fn(),
+  removeEventListener: jest.fn(),
+}));
+
+// Mock react-native-web components
+jest.mock('react-native-web', () => {
+  const RN = jest.requireActual('react-native-web');
+  return {
+    ...RN,
+    BackHandler: {
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+    },
+  };
+}); 

@@ -6,7 +6,7 @@ module.exports = {
   preset: 'react-native',
   setupFiles: ['./jest.setup.js'],
   transformIgnorePatterns: [
-    'node_modules/(?!(react-native|@react-native|react-native-camera|react-native-fs|@react-navigation)/)'
+    'node_modules/(?!(react-native|@react-native|react-native-camera|react-native-fs|@react-navigation|@expo|expo-.*)/)'
   ],
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
   testMatch: [
@@ -44,5 +44,8 @@ module.exports = {
     'ts-jest': {
       babelConfig: true
     }
+  },
+  transform: {
+    '^.+\\.(js|jsx|ts|tsx)$': 'babel-jest'
   }
 }; 

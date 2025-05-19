@@ -13,6 +13,7 @@ export type RootStackParamList = {
   ProjectDetails: { projectId: string };
   RoomType: { projectId: string };
   RoomDimensions: { projectId: string; roomId: string };
+  CustomShape: { projectId: string };
   TilePattern: { projectId: string; roomId: string };
   Export: { projectId: string };
 };
@@ -26,5 +27,6 @@ export type HomeScreenNavigationProp = StackNavigationProp<RootStackParamList, '
 export type ProjectDetailsScreenNavigationProp = StackNavigationProp<RootStackParamList, 'ProjectDetails'>;
 export type RoomTypeScreenNavigationProp = StackNavigationProp<RootStackParamList, 'RoomType'>;
 export type RoomDimensionsScreenNavigationProp = StackNavigationProp<RootStackParamList, 'RoomDimensions'>;
+export type CustomShapeScreenNavigationProp = StackNavigationProp<RootStackParamList, 'CustomShape'>;
 export type TilePatternScreenNavigationProp = StackNavigationProp<RootStackParamList, 'TilePattern'>;
 export type ExportScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Export'>; 
