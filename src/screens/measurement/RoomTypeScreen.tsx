@@ -28,7 +28,7 @@ const RoomTypeScreen: React.FC<RoomTypeScreenProps> = ({ navigation, route }) =>
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Select Room Type</Text>
+      <Text testID="room-type-title" style={styles.title}>Select Room Type</Text>
       <Text style={styles.subtitle}>Choose the shape of your room</Text>
 
       <View style={styles.buttonContainer}>

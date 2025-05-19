@@ -1,3 +1,5 @@
+import React from 'react';
+
 // Mock AsyncStorage
 jest.mock('@react-native-async-storage/async-storage', () => ({
   setItem: jest.fn(() => Promise.resolve()),
@@ -73,8 +75,8 @@ jest.mock('react-native-camera', () => ({
 
 // Mock Platform
 jest.mock('react-native/Libraries/Utilities/Platform', () => ({
-  OS: 'android',
-  select: jest.fn(obj => obj.android || obj.default),
+  OS: 'web',
+  select: jest.fn(obj => obj.web || obj.default),
 }));
 
 // Mock react-native UIManager for navigation stack
@@ -93,6 +95,25 @@ jest.mock('@react-navigation/stack', () => {
         Screen: ({ children }) => children,
       };
     },
+  };
+});
+
+// Mock @react-navigation/native useTheme
+jest.mock('@react-navigation/native', () => {
+  const actualNav = jest.requireActual('@react-navigation/native');
+  return {
+    ...actualNav,
+    useTheme: () => ({
+      dark: false,
+      colors: {
+        primary: 'rgb(0, 122, 255)',
+        background: 'rgb(242, 242, 242)',
+        card: 'rgb(255, 255, 255)',
+        text: 'rgb(28, 28, 30)',
+        border: 'rgb(216, 216, 216)',
+        notification: 'rgb(255, 59, 48)',
+      },
+    }),
   };
 });
 
@@ -155,6 +176,7 @@ try {
 
 // Mock react-native-web components
 jest.mock('react-native-web', () => {
+  const mockReact = require('react');
   const RN = jest.requireActual('react-native-web');
   return {
     ...RN,
@@ -162,5 +184,64 @@ jest.mock('react-native-web', () => {
       addEventListener: jest.fn(),
       removeEventListener: jest.fn(),
     },
+    View: ({ children, ...props }) => mockReact.createElement('div', props, children),
+    Text: ({ children, ...props }) => mockReact.createElement('span', props, children),
+    TouchableOpacity: ({ children, ...props }) => mockReact.createElement('button', props, children),
+    ScrollView: ({ children, ...props }) => mockReact.createElement('div', { ...props, style: { overflow: 'auto' } }, children),
+    TextInput: ({ ...props }) => mockReact.createElement('input', props),
+    Image: ({ source, ...props }) => mockReact.createElement('img', { ...props, src: source?.uri || source }),
+    StyleSheet: {
+      create: styles => styles,
+      hairlineWidth: 1,
+      flatten: jest.fn(),
+    },
+    Dimensions: {
+      get: jest.fn(() => ({ width: 375, height: 812 })),
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+    },
+    Animated: {
+      View: ({ children, ...props }) => mockReact.createElement('div', props, children),
+      createAnimatedComponent: component => component,
+      timing: () => ({
+        start: jest.fn(),
+      }),
+      spring: () => ({
+        start: jest.fn(),
+      }),
+      Value: jest.fn(() => ({
+        setValue: jest.fn(),
+        interpolate: jest.fn(),
+      })),
+    },
   };
-}); 
+});
+
+// Mock window.matchMedia for responsive design testing
+Object.defineProperty(window, 'matchMedia', {
+  writable: true,
+  value: jest.fn().mockImplementation(query => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: jest.fn(),
+    removeListener: jest.fn(),
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
+    dispatchEvent: jest.fn(),
+  })),
+});
+
+// Mock ResizeObserver
+global.ResizeObserver = class ResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
+
+// Mock IntersectionObserver
+global.IntersectionObserver = class IntersectionObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}; 

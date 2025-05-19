@@ -3,14 +3,9 @@
  * Test suite for the RoomTypeScreen component.
  */
 import React from 'react';
-import { render, fireEvent } from '@testing-library/react-native';
-import { NavigationContainer } from '@react-navigation/native';
-import { createStackNavigator } from '@react-navigation/stack';
+import { render, fireEvent } from '../../../utils/test-utils';
 import RoomTypeScreen from '../RoomTypeScreen';
-import { ProjectProvider } from '../../../contexts/ProjectContext';
 import { RoomTypeScreenNavigationProp } from '../../../types/navigation';
-
-const Stack = createStackNavigator();
 
 // Mock navigation
 const mockNavigation: Partial<RoomTypeScreenNavigationProp> = {
@@ -40,39 +35,23 @@ const mockRoute = {
   },
 };
 
-const renderWithProviders = (ui) => {
-  return render(
-    <NavigationContainer>
-      <ProjectProvider>
-        <Stack.Navigator>
-          <Stack.Screen
-            name="RoomType"
-            component={() => ui}
-            initialParams={mockRoute.params}
-          />
-        </Stack.Navigator>
-      </ProjectProvider>
-    </NavigationContainer>
-  );
-};
-
 describe('RoomTypeScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
   it('renders the title and buttons correctly', () => {
-    const { getByText } = renderWithProviders(
+    const { getByText, getByTestId } = render(
       <RoomTypeScreen navigation={mockNavigation as RoomTypeScreenNavigationProp} route={mockRoute} />
     );
     
     expect(getByText('Select Room Type')).toBeTruthy();
-    expect(getByText('Rectangular Room')).toBeTruthy();
-    expect(getByText('Custom Shape Room')).toBeTruthy();
+    expect(getByTestId('rectangular-room-button')).toBeTruthy();
+    expect(getByTestId('custom-shape-room-button')).toBeTruthy();
   });
 
   it('navigates to the correct screen when buttons are pressed', () => {
-    const { getByTestId } = renderWithProviders(
+    const { getByTestId } = render(
       <RoomTypeScreen navigation={mockNavigation as RoomTypeScreenNavigationProp} route={mockRoute} />
     );
     
@@ -89,11 +68,11 @@ describe('RoomTypeScreen', () => {
   });
 
   it('has two room type buttons', () => {
-    const { getAllByRole } = renderWithProviders(
+    const { getAllByTestId } = render(
       <RoomTypeScreen navigation={mockNavigation as RoomTypeScreenNavigationProp} route={mockRoute} />
     );
     
-    const buttons = getAllByRole('button');
+    const buttons = getAllByTestId(/.*-room-button/);
     expect(buttons).toHaveLength(2);
   });
 }); 
