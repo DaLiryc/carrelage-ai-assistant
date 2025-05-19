@@ -25,4 +25,5 @@ export type RootStackParamList = {
   MaterialEstimate: { projectId: string };
   Export: { projectId: string };
   Help: undefined;
+  PatternTutorials: undefined;
 }; 

@@ -31,8 +31,16 @@ export interface TileConfig {
   wallSpacing: number;
 }
 
-// Add version constant
+// Current schema version
 export const PROJECT_SCHEMA_VERSION = 1;
+
+// Custom error class for storage operations
+export class StorageError extends Error {
+  constructor(message: string, public code: string) {
+    super(message);
+    this.name = 'StorageError';
+  }
+}
 
 // Project data interface
 export interface ProjectData {
@@ -147,30 +155,55 @@ function migrateProject(project: any): ProjectData {
  * Save a project to local storage
  * @param project Project data to save
  * @returns Promise resolving to the saved project
+ * @throws StorageError if validation fails or storage operation fails
  */
 export const saveProject = async (project: ProjectData): Promise<ProjectData> => {
   try {
+    // Validate project data
+    if (!project.id) {
+      throw new StorageError('Project ID is required', 'INVALID_PROJECT');
+    }
+    if (!project.name?.trim()) {
+      throw new StorageError('Project name is required', 'INVALID_PROJECT');
+    }
+
     const existingProjectsJson = await AsyncStorage.getItem(STORAGE_KEYS.PROJECTS);
     const existingProjects: ProjectData[] = existingProjectsJson 
       ? JSON.parse(existingProjectsJson).map(migrateProject)
       : [];
+
+    // Check for duplicate names
+    const duplicateName = existingProjects.find(
+      p => p.name.toLowerCase() === project.name.toLowerCase() && p.id !== project.id
+    );
+    if (duplicateName) {
+      throw new StorageError('A project with this name already exists', 'DUPLICATE_NAME');
+    }
+
     const updatedProject = {
       ...project,
       updatedAt: new Date().getTime(),
       version: PROJECT_SCHEMA_VERSION,
     };
+
     const projectIndex = existingProjects.findIndex(p => p.id === project.id);
     if (projectIndex >= 0) {
       existingProjects[projectIndex] = updatedProject;
     } else {
       existingProjects.push(updatedProject);
     }
+
     await AsyncStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(existingProjects));
     await AsyncStorage.setItem(STORAGE_KEYS.CURRENT_PROJECT, project.id);
     return updatedProject;
   } catch (error) {
-    console.error('Error saving project:', error);
-    throw error;
+    if (error instanceof StorageError) {
+      throw error;
+    }
+    throw new StorageError(
+      'Failed to save project: ' + (error instanceof Error ? error.message : String(error)),
+      'SAVE_FAILED'
+    );
   }
 };
 
@@ -178,16 +211,33 @@ export const saveProject = async (project: ProjectData): Promise<ProjectData> =>
  * Get a project by ID
  * @param projectId ID of the project to retrieve
  * @returns Promise resolving to the project data or null if not found
+ * @throws StorageError if storage operation fails
  */
 export const getProject = async (projectId: string): Promise<ProjectData | null> => {
   try {
+    if (!projectId) {
+      throw new StorageError('Project ID is required', 'INVALID_ID');
+    }
+
     const projectsJson = await AsyncStorage.getItem(STORAGE_KEYS.PROJECTS);
     if (!projectsJson) return null;
+
     const projects: ProjectData[] = JSON.parse(projectsJson).map(migrateProject);
-    return projects.find(p => p.id === projectId) || null;
+    const project = projects.find(p => p.id === projectId);
+
+    if (!project) {
+      return null;
+    }
+
+    return project;
   } catch (error) {
-    console.error('Error getting project:', error);
-    return null;
+    if (error instanceof StorageError) {
+      throw error;
+    }
+    throw new StorageError(
+      'Failed to get project: ' + (error instanceof Error ? error.message : String(error)),
+      'GET_FAILED'
+    );
   }
 };
 

@@ -239,6 +239,18 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
             handleHelp,
             'outline'
           )}
+
+          {renderFeatureCard(
+            'Pattern Tutorials',
+            'Learn about different tile patterns and their installation techniques.',
+            'grid-outline',
+            'View Tutorials',
+            () => {
+              logger.log('Navigating to Pattern Tutorials');
+              navigation.navigate('PatternTutorials');
+            },
+            'secondary'
+          )}
         </ScrollView>
 
         {/* New Project Modal */}
