@@ -142,11 +142,17 @@ jest.mock('@expo/vector-icons', () => ({
   FontAwesome: 'FontAwesome',
 }));
 
-// Mock BackHandler for web
-jest.mock('react-native/Libraries/BackHandler/BackHandler', () => ({
-  addEventListener: jest.fn(),
-  removeEventListener: jest.fn(),
-}));
+// Mock react-native with BackHandler
+jest.mock('react-native', () => {
+  const RN = jest.requireActual('react-native');
+  return {
+    ...RN,
+    BackHandler: {
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+    },
+  };
+});
 
 // Mock react-native-web components
 jest.mock('react-native-web', () => {
