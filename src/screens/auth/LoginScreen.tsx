@@ -63,25 +63,23 @@ const LoginScreen: React.FC = () => {
 
         {/* Email input */}
         <TextInput
-          label="Email"
+          testID="email-input"
+          style={styles.input}
+          placeholder="Email"
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"
           autoCapitalize="none"
-          testID="email-input"
-          style={styles.input}
         />
 
         {/* Password input */}
         <TextInput
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry={!showPassword}
-          rightIcon={showPassword ? 'eye-off' : 'eye'}
-          onRightIconPress={() => setShowPassword(!showPassword)}
           testID="password-input"
           style={styles.input}
+          placeholder="Password"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
         />
 
         {/* Login button */}
@@ -98,11 +96,21 @@ const LoginScreen: React.FC = () => {
           <Text style={styles.guestLoginText}>Continue without an account</Text>
         </TouchableOpacity>
 
-        <PaperButton mode="text" onPress={() => {}} style={styles.button}>
+        <PaperButton
+          testID="create-account-button"
+          mode="text"
+          onPress={() => {}}
+          style={styles.button}
+        >
           Create Account
         </PaperButton>
 
-        <PaperButton mode="text" onPress={() => {}} style={styles.button}>
+        <PaperButton
+          testID="forgot-password-button"
+          mode="text"
+          onPress={() => {}}
+          style={styles.button}
+        >
           Forgot Password?
         </PaperButton>
       </View>

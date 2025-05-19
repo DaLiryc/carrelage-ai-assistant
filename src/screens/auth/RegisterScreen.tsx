@@ -173,6 +173,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
             style={styles.button}
             loading={isLoading}
             disabled={isLoading || !name || !email || !password || !confirmPassword}
+            testID="register-button"
           >
             Register
           </Button>

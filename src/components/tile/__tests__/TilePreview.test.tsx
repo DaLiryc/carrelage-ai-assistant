@@ -10,11 +10,13 @@ import TilePreview from '../TilePreview';
 // Mock AccessibilityInfo
 jest.mock('react-native', () => {
   const RN = jest.requireActual('react-native');
-  RN.AccessibilityInfo = {
-    ...RN.AccessibilityInfo,
-    announceForAccessibility: jest.fn(),
+  return {
+    ...RN,
+    AccessibilityInfo: {
+      ...RN.AccessibilityInfo,
+      announceForAccessibility: jest.fn(),
+    },
   };
-  return RN;
 });
 
 describe('TilePreview', () => {
@@ -31,6 +33,7 @@ describe('TilePreview', () => {
     config: mockConfig,
     width: 300,
     height: 300,
+    testID: 'tile-preview',
   };
 
   beforeEach(() => {
@@ -38,8 +41,8 @@ describe('TilePreview', () => {
   });
 
   it('renders with default accessibility props', () => {
-    const { getByLabelText } = render(<TilePreview {...defaultProps} />);
-    const preview = getByLabelText(/tile pattern preview|custom preview/i);
+    const { getByTestId } = render(<TilePreview {...defaultProps} />);
+    const preview = getByTestId('tile-preview');
     
     expect(preview).toBeTruthy();
     expect(preview.props.accessibilityLabel).toBe('Tile pattern preview');
@@ -53,8 +56,8 @@ describe('TilePreview', () => {
       accessibilityHint: 'Custom hint',
     };
 
-    const { getByLabelText } = render(<TilePreview {...customProps} />);
-    const preview = getByLabelText(/tile pattern preview|custom preview/i);
+    const { getByTestId } = render(<TilePreview {...customProps} />);
+    const preview = getByTestId('tile-preview');
     
     expect(preview.props.accessibilityLabel).toBe('Custom preview');
     expect(preview.props.accessibilityHint).toBe('Custom hint');
@@ -78,11 +81,11 @@ describe('TilePreview', () => {
 
   it('handles accessibility actions', () => {
     const onAccessibilityAction = jest.fn();
-    const { getByLabelText } = render(
+    const { getByTestId } = render(
       <TilePreview {...defaultProps} onAccessibilityAction={onAccessibilityAction} />
     );
     
-    const preview = getByLabelText(/tile pattern preview|custom preview/i);
+    const preview = getByTestId('tile-preview');
     fireEvent(preview, 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
     
     expect(onAccessibilityAction).toHaveBeenCalledWith(
@@ -99,8 +102,8 @@ describe('TilePreview', () => {
       tileHeight: 'invalid',
     };
 
-    const { getByLabelText } = render(<TilePreview {...defaultProps} config={invalidConfig} />);
-    const preview = getByLabelText(/tile pattern preview|custom preview/i);
+    const { getByTestId } = render(<TilePreview {...defaultProps} config={invalidConfig} />);
+    const preview = getByTestId('tile-preview');
     
     expect(preview).toBeTruthy();
     expect(preview.props.accessibilityLabel).toBe('Tile pattern preview');
@@ -111,8 +114,8 @@ describe('TilePreview', () => {
     
     patterns.forEach(pattern => {
       const config = { ...mockConfig, pattern };
-      const { getByLabelText } = render(<TilePreview {...defaultProps} config={config} />);
-      const preview = getByLabelText(/tile pattern preview|custom preview/i);
+      const { getByTestId } = render(<TilePreview {...defaultProps} config={config} />);
+      const preview = getByTestId('tile-preview');
       
       expect(preview).toBeTruthy();
     });

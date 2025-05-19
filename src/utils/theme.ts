@@ -94,19 +94,20 @@ const textVariants = {
 
 const theme = {
   colors: {
-    primary: '#2196F3',
-    secondary: '#03A9F4',
-    background: '#F5F5F5',
-    surface: '#FFFFFF',
-    text: '#212121',
-    textSecondary: '#757575',
-    border: '#E0E0E0',
-    error: '#D32F2F',
-    success: '#4CAF50',
-    warning: '#FFC107',
-    info: '#2196F3',
-    disabled: '#BDBDBD',
-    inputBackground: '#FAFAFA',
+    primary: '#007AFF',
+    secondary: '#5856D6',
+    background: '#FFFFFF',
+    surface: '#F2F2F7',
+    text: '#000000',
+    textSecondary: '#8E8E93',
+    border: '#C6C6C8',
+    error: '#FF3B30',
+    success: '#34C759',
+    warning: '#FF9500',
+    info: '#5856D6',
+    disabled: '#C7C7CC',
+    inputBackground: '#FFFFFF',
+    white: '#FFFFFF',
   },
   spacing: {
     xs: 4,
@@ -117,34 +118,30 @@ const theme = {
     xxl: 48,
   },
   typography: {
-    fontFamily: {
-      regular: 'System',
-      medium: 'System',
-      bold: 'System',
+    h1: {
+      fontSize: 32,
+      fontWeight: 'bold',
     },
-    fontSize: {
-      xs: 12,
-      sm: 14,
-      md: 16,
-      lg: 18,
-      xl: 20,
-      xxl: 24,
+    h2: {
+      fontSize: 24,
+      fontWeight: 'bold',
     },
-    lineHeight: {
-      xs: 16,
-      sm: 20,
-      md: 24,
-      lg: 28,
-      xl: 32,
-      xxl: 36,
+    h3: {
+      fontSize: 20,
+      fontWeight: 'bold',
+    },
+    body: {
+      fontSize: 16,
+    },
+    caption: {
+      fontSize: 14,
     },
   },
   borderRadius: {
     sm: 4,
     md: 8,
-    lg: 16,
-    xl: 24,
-    round: 9999,
+    lg: 12,
+    xl: 16,
   },
   elevation: {
     none: 0,

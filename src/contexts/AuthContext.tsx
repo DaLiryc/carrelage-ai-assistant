@@ -1,30 +1,24 @@
 /**
  * AuthContext.tsx
- * Context provider for managing authentication state and operations.
+ * Context provider for authentication state and methods.
  */
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from 'firebase/auth';
 
-interface User {
-  uid: string;
-  email: string | null;
-}
-
-interface AuthContextType {
-  user: User | null;
-  loading: boolean;
+export interface AuthContextType {
+  user: any | null;
+  isLoading: boolean;
   error: string | null;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string) => Promise<void>;
-  logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
-  clearError: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<any | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const auth = getAuth();
@@ -34,13 +28,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setLoading(true);
       setError(null);
       const result = await signInWithEmailAndPassword(auth, email, password);
-      setUser({
-        uid: result.user.uid,
-        email: result.user.email,
-      });
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'An error occurred during login');
-      throw error;
+      setUser(result.user);
+    } catch (err: any) {
+      setError(err.message);
+      throw err;
     } finally {
       setLoading(false);
     }
@@ -51,13 +42,23 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setLoading(true);
       setError(null);
       const result = await createUserWithEmailAndPassword(auth, email, password);
-      setUser({
-        uid: result.user.uid,
-        email: result.user.email,
-      });
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'An error occurred during registration');
-      throw error;
+      setUser(result.user);
+    } catch (err: any) {
+      setError(err.message);
+      throw err;
+    } finally {
+      setLoading(false);
+    }
+  }, [auth]);
+
+  const resetPassword = useCallback(async (email: string) => {
+    try {
+      setLoading(true);
+      setError(null);
+      await sendPasswordResetEmail(auth, email);
+    } catch (err: any) {
+      setError(err.message);
+      throw err;
     } finally {
       setLoading(false);
     }
@@ -69,47 +70,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setError(null);
       await signOut(auth);
       setUser(null);
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'An error occurred during logout');
-      throw error;
+    } catch (err: any) {
+      setError(err.message);
+      throw err;
     } finally {
       setLoading(false);
     }
   }, [auth]);
 
-  const resetPassword = useCallback(async (email: string) => {
-    try {
-      setLoading(true);
-      setError(null);
-      await sendPasswordResetEmail(auth, email);
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'An error occurred during password reset');
-      throw error;
-    } finally {
-      setLoading(false);
-    }
-  }, [auth]);
+  const value = {
+    user,
+    isLoading: loading,
+    error,
+    login,
+    register,
+    resetPassword,
+    logout,
+  };
 
-  const clearError = useCallback(() => {
-    setError(null);
-  }, []);
-
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        loading,
-        error,
-        login,
-        register,
-        logout,
-        resetPassword,
-        clearError,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => {

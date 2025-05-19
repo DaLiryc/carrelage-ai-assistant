@@ -94,4 +94,32 @@ jest.mock('@react-navigation/stack', () => {
       };
     },
   };
-}); 
+});
+
+// Mock Firebase
+jest.mock('firebase/app', () => ({
+  initializeApp: jest.fn(() => ({
+    name: '[DEFAULT]',
+    options: {},
+  })),
+  getApps: jest.fn(() => []),
+  getApp: jest.fn(() => ({
+    name: '[DEFAULT]',
+    options: {},
+  })),
+}));
+
+jest.mock('firebase/auth', () => ({
+  getAuth: jest.fn(() => ({
+    currentUser: null,
+    onAuthStateChanged: jest.fn(),
+    signInWithEmailAndPassword: jest.fn(),
+    createUserWithEmailAndPassword: jest.fn(),
+    sendPasswordResetEmail: jest.fn(),
+    signOut: jest.fn(),
+  })),
+  signInWithEmailAndPassword: jest.fn(),
+  createUserWithEmailAndPassword: jest.fn(),
+  sendPasswordResetEmail: jest.fn(),
+  signOut: jest.fn(),
+})); 

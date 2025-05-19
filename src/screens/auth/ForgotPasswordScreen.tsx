@@ -101,25 +101,21 @@ const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ navigation 
               ) : null}
 
               <TextInput
-                label="Email"
+                testID="email-input"
+                style={styles.input}
+                placeholder="Email"
                 value={email}
                 onChangeText={setEmail}
                 keyboardType="email-address"
                 autoCapitalize="none"
-                testID="email-input"
-                style={styles.input}
-                mode="outlined"
               />
 
               <Button
-                mode="contained"
+                testID="reset-password-button"
+                title="Reset Password"
                 onPress={handleResetPassword}
-                loading={isLoading}
-                disabled={isLoading}
-                style={styles.button}
-              >
-                Reset Password
-              </Button>
+                variant="primary"
+              />
 
               <TouchableOpacity onPress={navigateToLogin} style={styles.linkContainer}>
                 <Text style={styles.link}>Back to Login</Text>

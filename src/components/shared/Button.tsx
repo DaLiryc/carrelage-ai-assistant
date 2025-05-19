@@ -1,3 +1,7 @@
+/**
+ * Button.tsx
+ * Reusable button component with different variants and styles.
+ */
 import React from 'react';
 import {
   TouchableOpacity,
@@ -12,7 +16,7 @@ import {
 import theme from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 
-type ButtonVariant = 'primary' | 'secondary' | 'outline';
+type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'text';
 
 interface ButtonProps {
   title: string;
@@ -20,9 +24,10 @@ interface ButtonProps {
   variant?: ButtonVariant;
   disabled?: boolean;
   loading?: boolean;
-  style?: any;
-  textStyle?: any;
-  icon?: string;
+  testID?: string;
+  style?: RNViewStyle;
+  textStyle?: RNTextStyle;
+  icon?: keyof typeof Ionicons.glyphMap;
 }
 
 const Button: React.FC<ButtonProps> = ({
@@ -31,43 +36,50 @@ const Button: React.FC<ButtonProps> = ({
   variant = 'primary',
   disabled = false,
   loading = false,
+  testID,
   style,
   textStyle,
   icon,
 }) => {
-  // Get button styles based on variant
-  const getButtonStyles = () => {
+  const getVariantStyles = () => {
     switch (variant) {
+      case 'primary':
+        return {
+          container: styles.primaryContainer,
+          text: styles.primaryText,
+        };
       case 'secondary':
-        return styles.buttonSecondary;
+        return {
+          container: styles.secondaryContainer,
+          text: styles.secondaryText,
+        };
       case 'outline':
-        return styles.buttonOutline;
+        return {
+          container: styles.outlineContainer,
+          text: styles.outlineText,
+        };
+      case 'text':
+        return {
+          container: styles.textContainer,
+          text: styles.textText,
+        };
       default:
-        return styles.buttonPrimary;
+        return {
+          container: styles.primaryContainer,
+          text: styles.primaryText,
+        };
     }
   };
 
-  // Get text styles based on variant
-  const getTextStyles = () => {
-    switch (variant) {
-      case 'outline':
-        return styles.textOutline;
-      default:
-        return styles.textPrimary;
-    }
-  };
-
-  // Get icon color based on variant
-  const getIconColor = () => {
-    return variant === 'outline' ? theme.colors.primary : 'white';
-  };
+  const variantStyles = getVariantStyles();
 
   return (
     <TouchableOpacity
+      testID={testID}
       style={[
-        styles.button,
-        getButtonStyles(),
-        disabled && styles.buttonDisabled,
+        styles.container,
+        variantStyles.container,
+        disabled && styles.disabled,
         style,
       ]}
       onPress={onPress}
@@ -77,7 +89,7 @@ const Button: React.FC<ButtonProps> = ({
       {loading ? (
         <ActivityIndicator
           size="small"
-          color={variant === 'outline' ? theme.colors.primary : 'white'}
+          color={variantStyles.text.color}
         />
       ) : (
         <View style={styles.contentContainer}>
@@ -85,11 +97,11 @@ const Button: React.FC<ButtonProps> = ({
             <Ionicons 
               name={icon} 
               size={20} 
-              color={getIconColor()} 
+              color={variantStyles.text.color} 
               style={styles.icon} 
             />
           )}
-          <Text style={[styles.text, getTextStyles(), textStyle]}>{title}</Text>
+          <Text style={[variantStyles.text, textStyle]}>{title}</Text>
         </View>
       )}
     </TouchableOpacity>
@@ -97,27 +109,51 @@ const Button: React.FC<ButtonProps> = ({
 };
 
 const styles = StyleSheet.create({
-  button: {
-    height: 48,
-    borderRadius: 8,
-    justifyContent: 'center',
+  container: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: theme.spacing.lg,
+    justifyContent: 'center',
+    padding: 12,
+    borderRadius: 8,
+    minWidth: 120,
   },
-  buttonPrimary: {
+  primaryContainer: {
     backgroundColor: theme.colors.primary,
   },
-  buttonSecondary: {
+  secondaryContainer: {
     backgroundColor: theme.colors.secondary,
   },
-  buttonOutline: {
+  outlineContainer: {
     backgroundColor: 'transparent',
     borderWidth: 1,
     borderColor: theme.colors.primary,
   },
-  buttonDisabled: {
-    backgroundColor: theme.colors.disabled,
-    borderColor: theme.colors.disabled,
+  textContainer: {
+    backgroundColor: 'transparent',
+    padding: 8,
+  },
+  primaryText: {
+    color: theme.colors.white,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  secondaryText: {
+    color: theme.colors.white,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  outlineText: {
+    color: theme.colors.primary,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  textText: {
+    color: theme.colors.primary,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  disabled: {
+    opacity: 0.5,
   },
   contentContainer: {
     flexDirection: 'row',
@@ -126,16 +162,6 @@ const styles = StyleSheet.create({
   },
   icon: {
     marginRight: 8,
-  },
-  text: {
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  textPrimary: {
-    color: 'white',
-  },
-  textOutline: {
-    color: theme.colors.primary,
   },
 });
 
