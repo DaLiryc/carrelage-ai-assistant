@@ -30,7 +30,8 @@ const TilePreview: React.FC<TilePreviewProps> = ({
   width, 
   height,
   accessibilityLabel = 'Tile pattern preview',
-  accessibilityHint = 'Shows how your selected tile pattern will look'
+  accessibilityHint = 'Shows how your selected tile pattern will look',
+  onAccessibilityAction
 }) => {
   const containerRef = useRef<View>(null);
   const { pattern, tileColor, groutColor, tileWidth, tileHeight, groutWidth } = config;
@@ -73,6 +74,7 @@ const TilePreview: React.FC<TilePreviewProps> = ({
           accessible={true}
           accessibilityLabel={accessibilityLabel}
           accessibilityHint={accessibilityHint}
+          testID="tile-preview"
         >
           <G>
             <Rect x="0" y="0" width={width} height={height} fill={tileColor || '#cccccc'} />
@@ -198,13 +200,13 @@ const TilePreview: React.FC<TilePreviewProps> = ({
           
           for (let y = scaledGroutWidth; y < height; y += weaveUnitHeight) {
             for (let x = scaledGroutWidth; x < width; x += weaveUnitWidth) {
-              // Horizontal pair
+              // First pair of tiles
               addTile(x, y, scaledTileWidth, scaledTileHeight);
               addTile(x + scaledTileWidth + scaledGroutWidth, y, scaledTileWidth, scaledTileHeight);
               
-              // Vertical pair
-              addTile(x, y + scaledTileHeight + scaledGroutWidth, scaledTileHeight, scaledTileWidth);
-              addTile(x + scaledTileWidth + scaledGroutWidth, y + scaledTileHeight + scaledGroutWidth, scaledTileHeight, scaledTileWidth);
+              // Second pair of tiles (offset)
+              addTile(x, y + scaledTileHeight + scaledGroutWidth, scaledTileWidth, scaledTileHeight);
+              addTile(x + scaledTileWidth + scaledGroutWidth, y + scaledTileHeight + scaledGroutWidth, scaledTileWidth, scaledTileHeight);
             }
           }
           break;
@@ -212,7 +214,7 @@ const TilePreview: React.FC<TilePreviewProps> = ({
       
       return tiles;
     };
-    
+
     return (
       <Svg 
         width={width} 
@@ -220,251 +222,31 @@ const TilePreview: React.FC<TilePreviewProps> = ({
         accessible={true}
         accessibilityLabel={accessibilityLabel}
         accessibilityHint={accessibilityHint}
+        testID="tile-preview"
+        onAccessibilityAction={onAccessibilityAction}
       >
         <G>
-          <Rect x="0" y="0" width={width} height={height} fill={groutColor || '#666666'} />
           {renderTiles()}
         </G>
       </Svg>
     );
   };
 
-  // Web implementation using HTML/CSS
-  const renderWeb = () => {
-    // Convert string values to numbers with defaults if invalid
-    const tileWidthNum = parseFloat(tileWidth) || 30;
-    const tileHeightNum = parseFloat(tileHeight) || 30;
-    const groutWidthNum = parseFloat(groutWidth) || 3;
-    
-    // Calculate how many tiles will fit in the container
-    const tilesPerRow = Math.floor(width / (tileWidthNum + groutWidthNum));
-    const tilesPerColumn = Math.floor(height / (tileHeightNum + groutWidthNum));
-    
-    // Create the grid of tiles
-    const tiles: React.ReactNode[] = [];
-    let tileId = 0;
-    
-    switch (pattern) {
-      case 'grid':
-        // Simple grid pattern
-        for (let y = 0; y < tilesPerColumn; y++) {
-          for (let x = 0; x < tilesPerRow; x++) {
-            tiles.push(
-              <View
-                key={`tile-${tileId++}`}
-                style={{
-                  width: tileWidthNum,
-                  height: tileHeightNum,
-                  backgroundColor: tileColor || '#cccccc',
-                  margin: groutWidthNum / 2,
-                }}
-              />
-            );
-          }
-        }
-        break;
-        
-      case 'brick':
-        // Brick pattern with offset rows
-        for (let y = 0; y < tilesPerColumn; y++) {
-          const isOffsetRow = y % 2 === 1;
-          const xOffset = isOffsetRow ? (tileWidthNum + groutWidthNum) / 2 : 0;
-          
-          for (let x = -1; x < tilesPerRow; x++) {
-            tiles.push(
-              <View
-                key={`tile-${tileId++}`}
-                style={{
-                  width: tileWidthNum,
-                  height: tileHeightNum,
-                  backgroundColor: tileColor || '#cccccc',
-                  margin: groutWidthNum / 2,
-                  marginLeft: x === -1 ? -xOffset : groutWidthNum / 2,
-                }}
-              />
-            );
-          }
-        }
-        break;
-        
-      case 'herringbone':
-        // Herringbone pattern (V-shaped)
-        const unitWidth = tileWidthNum + tileHeightNum;
-        const unitHeight = tileWidthNum + tileHeightNum;
-        
-        for (let y = -1; y < tilesPerColumn; y++) {
-          for (let x = -1; x < tilesPerRow; x++) {
-            // Horizontal tile
-            tiles.push(
-              <View
-                key={`tile-${tileId++}`}
-                style={{
-                  width: tileWidthNum,
-                  height: tileHeightNum,
-                  backgroundColor: tileColor || '#cccccc',
-                  margin: groutWidthNum / 2,
-                  transform: [{ rotate: '90deg' }],
-                }}
-              />
-            );
-            
-            // Vertical tile
-            tiles.push(
-              <View
-                key={`tile-${tileId++}`}
-                style={{
-                  width: tileWidthNum,
-                  height: tileHeightNum,
-                  backgroundColor: tileColor || '#cccccc',
-                  margin: groutWidthNum / 2,
-                }}
-              />
-            );
-          }
-        }
-        break;
-        
-      case 'diagonal':
-        // Diagonal pattern (45-degree rotation)
-        for (let y = -1; y < tilesPerColumn; y++) {
-          for (let x = -1; x < tilesPerRow; x++) {
-            tiles.push(
-              <View
-                key={`tile-${tileId++}`}
-                style={{
-                  width: tileWidthNum,
-                  height: tileHeightNum,
-                  backgroundColor: tileColor || '#cccccc',
-                  margin: groutWidthNum / 2,
-                  transform: [{ rotate: '45deg' }],
-                }}
-              />
-            );
-          }
-        }
-        break;
-        
-      case 'basketweave':
-        // Basketweave pattern (interwoven)
-        const weaveUnitWidth = tileWidthNum * 2 + groutWidthNum;
-        const weaveUnitHeight = tileHeightNum * 2 + groutWidthNum;
-        
-        for (let y = 0; y < tilesPerColumn; y += 2) {
-          for (let x = 0; x < tilesPerRow; x += 2) {
-            // Horizontal pair
-            tiles.push(
-              <View
-                key={`tile-${tileId++}`}
-                style={{
-                  width: tileWidthNum,
-                  height: tileHeightNum,
-                  backgroundColor: tileColor || '#cccccc',
-                  margin: groutWidthNum / 2,
-                }}
-              />
-            );
-            tiles.push(
-              <View
-                key={`tile-${tileId++}`}
-                style={{
-                  width: tileWidthNum,
-                  height: tileHeightNum,
-                  backgroundColor: tileColor || '#cccccc',
-                  margin: groutWidthNum / 2,
-                }}
-              />
-            );
-            
-            // Vertical pair
-            tiles.push(
-              <View
-                key={`tile-${tileId++}`}
-                style={{
-                  width: tileHeightNum,
-                  height: tileWidthNum,
-                  backgroundColor: tileColor || '#cccccc',
-                  margin: groutWidthNum / 2,
-                }}
-              />
-            );
-            tiles.push(
-              <View
-                key={`tile-${tileId++}`}
-                style={{
-                  width: tileHeightNum,
-                  height: tileWidthNum,
-                  backgroundColor: tileColor || '#cccccc',
-                  margin: groutWidthNum / 2,
-                }}
-              />
-            );
-          }
-        }
-        break;
-    }
-    
-    return (
-      <View
-        ref={containerRef}
-        style={{
-          width: '100%',
-          height: '100%',
-          backgroundColor: groutColor || '#666666',
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          alignContent: 'flex-start',
-          justifyContent: 'flex-start',
-          padding: groutWidthNum / 2,
-        }}
-        accessible={true}
-        accessibilityLabel={accessibilityLabel}
-        accessibilityHint={accessibilityHint}
-        accessibilityRole="image"
-        accessibilityState={{ selected: false }}
-        accessibilityActions={[
-          { name: 'activate', label: 'View pattern details' },
-          { name: 'longpress', label: 'Show pattern information' }
-        ]}
-        onAccessibilityAction={(event) => {
-          switch (event.nativeEvent.actionName) {
-            case 'activate':
-              // Handle activation
-              break;
-            case 'longpress':
-              // Handle long press
-              break;
-          }
-        }}
-      >
-        {tiles}
-      </View>
-    );
-  };
-
   return (
-    <View
+    <View 
       ref={containerRef}
+      style={{ width, height }}
       accessible={true}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      accessibilityRole="image"
-      accessibilityState={{ selected: false }}
       accessibilityActions={[
-        { name: 'activate', label: 'View pattern details' },
-        { name: 'longpress', label: 'Show pattern information' }
+        { name: 'activate', label: 'Activate' },
+        { name: 'longpress', label: 'Long press' }
       ]}
-      onAccessibilityAction={(event) => {
-        switch (event.nativeEvent.actionName) {
-          case 'activate':
-            // Handle activation
-            break;
-          case 'longpress':
-            // Handle long press
-            break;
-        }
-      }}
+      onAccessibilityAction={onAccessibilityAction}
+      testID="tile-preview"
     >
-      {Platform.OS === 'web' ? renderWeb() : renderNative()}
+      {renderNative()}
     </View>
   );
 };
