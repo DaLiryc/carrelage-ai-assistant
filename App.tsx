@@ -17,7 +17,7 @@ import ProjectDetailScreen from './src/screens/ProjectDetailScreen';
 import MeasurementScreen from './src/screens/measurement/MeasurementScreen';
 import TileConfigScreen from './src/screens/TileConfigScreen';
 import PreviewScreen from './src/screens/preview/PreviewScreen';
-import CuttingGuideScreen from './src/screens/cuttingguide/CuttingGuideScreen';
+import CuttingGuideScreen from './src/screens/preview/CuttingGuideScreen';
 import MaterialEstimateScreen from './src/screens/materialestimate/MaterialEstimateScreen';
 import ExportScreen from './src/screens/export/ExportScreen';
 import HelpScreen from './src/screens/HelpScreen';

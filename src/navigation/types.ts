@@ -3,6 +3,7 @@
  */
 
 import { TileConfig } from '../types/tileConfig';
+import { ProjectData } from '../types/project';
 
 export type RootStackParamList = {
   // Auth routes
@@ -21,7 +22,7 @@ export type RootStackParamList = {
     config?: TileConfig;
     projectId?: string;
   };
-  CuttingGuide: { projectId: string };
+  CuttingGuide: { projectData: ProjectData };
   MaterialEstimate: { projectId: string };
   Export: { projectId: string };
   Help: undefined;

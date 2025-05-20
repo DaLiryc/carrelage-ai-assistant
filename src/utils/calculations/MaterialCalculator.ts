@@ -171,15 +171,16 @@ function calculateGroutEstimate(
     // Calculate grout length based on pattern
     switch (pattern) {
       case 'grid':
-        // For grid pattern, grout lines are simply the number of tiles + 1 in each direction
+        // For grid pattern, calculate the total number of horizontal and vertical grout lines
+        // including one line at each room edge
         const tilesAcrossWidth = Math.ceil(roomWidth / (tileWidth + groutWidth));
         const tilesAcrossLength = Math.ceil(roomLength / (tileLength + groutWidth));
         
-        // Horizontal grout lines
+        // Horizontal grout lines: one between each row of tiles, plus one at each edge
         const horizontalGroutLines = tilesAcrossLength + 1;
         const horizontalGroutLength = horizontalGroutLines * roomWidth;
         
-        // Vertical grout lines
+        // Vertical grout lines: one between each column of tiles, plus one at each edge
         const verticalGroutLines = tilesAcrossWidth + 1;
         const verticalGroutLength = verticalGroutLines * roomLength;
         
@@ -195,9 +196,10 @@ function calculateGroutEstimate(
         const brickHorizontalGroutLines = brickTilesAcrossLength + 1;
         const brickHorizontalGroutLength = brickHorizontalGroutLines * roomWidth;
         
-        // Vertical grout lines (more complex due to offset)
-        const brickVerticalGroutLines = brickTilesAcrossWidth * 2; // Approximation
-        const brickVerticalGroutLength = brickVerticalGroutLines * (roomLength / 2);
+        // Vertical grout lines are more complex due to offset
+        // Each column of tiles has a vertical grout line, but they're offset
+        const brickVerticalGroutLines = brickTilesAcrossWidth + 1;
+        const brickVerticalGroutLength = brickVerticalGroutLines * roomLength;
         
         totalGroutLength = brickHorizontalGroutLength + brickVerticalGroutLength;
         break;

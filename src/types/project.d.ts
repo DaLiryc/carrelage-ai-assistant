@@ -1,31 +1,53 @@
 // Project type definitions
 // Versioning: Each ProjectData object includes a `version` field. Increment the version on schema changes and update migration logic in storage utilities.
 import { MeasurementUnit } from '../screens/measurement/MeasurementScreen';
+import { TileConfig } from './tileConfig';
+
+// Define the structure for Room Dimensions
+export interface RoomDimensions {
+  width: number; // in meters
+  length: number; // in meters
+  height?: number; // optional, in meters
+  // Add other relevant dimension properties if any, e.g., unit: 'm' | 'cm' | 'ft'
+}
 
 export interface ProjectData {
   id: string;
   name: string;
-  createdAt: number;
-  updatedAt: number;
-  version: number;
-  userId?: string | null;
-  roomType?: string;
-  dimensions?: {
-    width: number;
-    length: number;
-    height?: number;
-  };
-  unit?: string;
-  images?: string[];
+  description?: string;
+  dimensions: RoomDimensions; // Use the RoomDimensions interface
   tileConfig?: TileConfig;
-  layoutResults?: any;
-  measurements?: {
-    width: string;
-    length: string;
-    height: string;
-    unit: MeasurementUnit;
-  };
+  imageUri?: string;
+  createdAt: string; 
+  updatedAt: string;
+  userId: string;
+  area?: number; // Calculated area, in square meters
+  isArchived?: boolean;
+  tags?: string[];
+  // You can add more fields as your project evolves, for example:
+  // customerInfo?: CustomerData;
+  // estimateHistory?: Array<EstimateSnapshot>;
 }
+
+// Example of how you might structure CustomerData if needed
+/*
+export interface CustomerData {
+  name: string;
+  address?: string;
+  phone?: string;
+  email?: string;
+}
+*/
+
+// Example of how you might structure an EstimateSnapshot if needed
+/*
+export interface EstimateSnapshot {
+  date: string;
+  totalCost: number;
+  materials: Array<{ name: string; quantity: number; cost: number }>;
+  notes?: string;
+}
+*/
 
 export interface TileConfig {
   tileWidth: string;

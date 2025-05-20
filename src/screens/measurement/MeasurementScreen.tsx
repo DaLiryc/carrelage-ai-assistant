@@ -219,8 +219,8 @@ const MeasurementScreen: React.FC<MeasurementScreenProps> = ({ navigation, route
         area += extWidth * extLength;
       }
     }
-    
-    return area.toFixed(2);
+    // Convert cm² to m²
+    return (area / 10000).toFixed(2);
   }, [measurements]);
 
   const handleNext = async (): Promise<void> => {
@@ -376,7 +376,7 @@ const MeasurementScreen: React.FC<MeasurementScreenProps> = ({ navigation, route
 
           <View style={styles.previewContainer}>
             <Title style={styles.sectionTitle}>Room Overview</Title>
-            <Paragraph>Total Area: {calculateArea()} {measurements.unit === MeasurementUnit.CM ? 'cm²' : 'in²'}</Paragraph>
+            <Paragraph>Total Area: {calculateArea()} m²</Paragraph>
             {!!measurements.roomWidth && !!measurements.roomLength && (
               <View style={[
                 styles.roomPreview,

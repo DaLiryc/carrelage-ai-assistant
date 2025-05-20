@@ -91,4 +91,7 @@ export interface TileConfig {
   tileWidth: string;
   tileHeight: string;
   groutWidth: string;
+  wasteFactor?: number;
+  staggerOffset?: number;
+  orientation?: 'horizontal' | 'vertical';
 } 

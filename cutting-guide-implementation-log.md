@@ -57,6 +57,24 @@ The material calculations include:
 - **Adhesive Amount**: Simplified calculation based on room area
 - **Cost Estimates**: Calculated based on user-provided prices for each material
 
+## Grout Calculation Update - [Date]
+
+Updated the grout calculation in the following components:
+
+1. **RoomLayoutVisualization**: Modified the tile layout rendering to ensure there's only one grout line between each tile and at the edges of the room. The previous implementation was incorrectly counting grout width twice between tiles, resulting in wider spacing than intended.
+
+2. **CuttingGuideScreen**: Fixed the cutting guide calculations to account for only one grout line between each tile and at the edges. This provides more accurate measurements for tile cutting.
+
+3. **MaterialCalculator**: Corrected the grout material estimation to reflect the actual grout requirement. The calculation now accurately accounts for one grout line between tiles and at room edges.
+
+Key changes:
+- Updated tile position calculations to correctly position tiles with only one grout width between them
+- Fixed cut size calculations for edge tiles 
+- Improved material estimation for a more accurate representation of grout needs
+- Added clearer cutting guide measurements for tiles that need to be cut
+
+These changes ensure that the visualization and calculations accurately reflect real-world tile installation practices, where only one grout line exists between adjacent tiles.
+
 ## Next Steps
 - Enhance the visualization for native platforms
 - Implement more precise calculations for complex patterns
