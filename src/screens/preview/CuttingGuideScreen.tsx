@@ -88,16 +88,22 @@ const CuttingGuideScreen: React.FC<CuttingGuideScreenProps> = ({ navigation, rou
     const roomLength = roomDimensions.length * 100;
     
     // Calculate effective tile size including grout
+    // Only add grout width once between tiles
     const effectiveTileWidth = tileWidth + groutWidth;
     const effectiveTileHeight = tileHeight + groutWidth;
     
     // Calculate number of tiles needed
-    const widthTiles = Math.ceil(roomWidth / effectiveTileWidth);
-    const lengthTiles = Math.ceil(roomLength / effectiveTileHeight);
+    // We need to account for the grout at the edges
+    const widthTiles = Math.ceil((roomWidth - groutWidth) / effectiveTileWidth);
+    const lengthTiles = Math.ceil((roomLength - groutWidth) / effectiveTileHeight);
     
     // Calculate edge cuts
-    const lastWidthCut = roomWidth % effectiveTileWidth;
-    const lastLengthCut = roomLength % effectiveTileHeight;
+    // For the last tile, we don't need to add grout width
+    const widthCovered = (widthTiles - 1) * effectiveTileWidth + tileWidth + groutWidth;
+    const lengthCovered = (lengthTiles - 1) * effectiveTileHeight + tileHeight + groutWidth;
+    
+    const lastWidthCut = widthCovered - roomWidth;
+    const lastLengthCut = lengthCovered - roomLength;
     
     return {
       roomWidth,
@@ -107,8 +113,8 @@ const CuttingGuideScreen: React.FC<CuttingGuideScreenProps> = ({ navigation, rou
       groutWidth,
       widthTiles,
       lengthTiles,
-      lastWidthCut: lastWidthCut > 0 ? lastWidthCut - groutWidth : 0,
-      lastLengthCut: lastLengthCut > 0 ? lastLengthCut - groutWidth : 0,
+      lastWidthCut: lastWidthCut > 0 ? lastWidthCut : 0,
+      lastLengthCut: lastLengthCut > 0 ? lastLengthCut : 0,
       pattern: config.pattern,
     };
   };

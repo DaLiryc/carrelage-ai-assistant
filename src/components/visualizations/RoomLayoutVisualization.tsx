@@ -67,8 +67,8 @@ const RoomLayoutVisualization: React.FC<RoomLayoutVisualizationProps> = ({
   const scaledGroutWidth = groutWidthNum * scale / 1000; // Convert mm to scale
   
   // Calculate the number of tiles needed in each direction
-  const tilesAcrossWidth = Math.ceil(roomWidthNum / (tileWidthNum / 100 + groutWidthNum / 1000));
-  const tilesAcrossLength = Math.ceil(roomLengthNum / (tileHeightNum / 100 + groutWidthNum / 1000));
+  const tilesAcrossWidth = Math.ceil((roomWidthNum - groutWidthNum / 1000) / (tileWidthNum / 100 + groutWidthNum / 1000));
+  const tilesAcrossLength = Math.ceil((roomLengthNum - groutWidthNum / 1000) / (tileHeightNum / 100 + groutWidthNum / 1000));
   
   // Calculate the position of the room in the view (center it)
   const roomX = (width - scaledRoomWidth) / 2;
@@ -97,219 +97,119 @@ const RoomLayoutVisualization: React.FC<RoomLayoutVisualizationProps> = ({
       />
     );
     
-    // Calculate actual tile coverage with grout
-    const tileWithGroutWidth = scaledTileWidth + scaledGroutWidth;
-    const tileWithGroutHeight = scaledTileHeight + scaledGroutWidth;
+    // Draw the room grout background
+    addElement(
+      <Rect
+        x={roomX}
+        y={roomY}
+        width={scaledRoomWidth}
+        height={scaledRoomLength}
+        fill={config.groutColor}
+        stroke={theme.colors.primary}
+        strokeWidth={2}
+      />
+    );
     
-    // Draw the tiles based on pattern
+    // Draw the tiles as smaller rectangles inset by half the grout width
     switch (config.pattern) {
       case 'grid':
         for (let y = 0; y < tilesAcrossLength; y++) {
           for (let x = 0; x < tilesAcrossWidth; x++) {
-            const tileX = roomX + x * tileWithGroutWidth;
-            const tileY = roomY + y * tileWithGroutHeight;
-            
-            // Check if this tile needs to be cut (goes beyond room boundaries)
+            const tileX = roomX + x * (scaledTileWidth + scaledGroutWidth);
+            const tileY = roomY + y * (scaledTileHeight + scaledGroutWidth);
             const isCutOnRight = tileX + scaledTileWidth > roomX + scaledRoomWidth;
             const isCutOnBottom = tileY + scaledTileHeight > roomY + scaledRoomLength;
-            
-            // Calculate actual width and height of the tile (might be cut)
-            const actualWidth = isCutOnRight 
-              ? roomX + scaledRoomWidth - tileX 
+            const actualWidth = isCutOnRight
+              ? roomX + scaledRoomWidth - tileX
               : scaledTileWidth;
-            const actualHeight = isCutOnBottom 
-              ? roomY + scaledRoomLength - tileY 
+            const actualHeight = isCutOnBottom
+              ? roomY + scaledRoomLength - tileY
               : scaledTileHeight;
-            
-            // Only draw tiles that would be visible within the room
-            if (tileX < roomX + scaledRoomWidth && tileY < roomY + scaledRoomLength) {
+            const inset = scaledGroutWidth / 2;
+            const tileRectX = tileX + inset;
+            const tileRectY = tileY + inset;
+            const tileRectWidth = Math.max(0, actualWidth - scaledGroutWidth);
+            const tileRectHeight = Math.max(0, actualHeight - scaledGroutWidth);
+            if (tileRectWidth > 0 && tileRectHeight > 0 && tileRectX < roomX + scaledRoomWidth && tileRectY < roomY + scaledRoomLength) {
               addElement(
                 <Rect
-                  x={tileX}
-                  y={tileY}
-                  width={actualWidth}
-                  height={actualHeight}
+                  x={tileRectX}
+                  y={tileRectY}
+                  width={tileRectWidth}
+                  height={tileRectHeight}
                   fill={config.tileColor}
-                  stroke={isCutOnRight || isCutOnBottom ? theme.colors.error : config.groutColor}
-                  strokeWidth={isCutOnRight || isCutOnBottom ? 1.5 : scaledGroutWidth}
-                  strokeDasharray={isCutOnRight || isCutOnBottom ? '3,3' : ''}
                 />
               );
-              
-              // Add cutting lines if needed and showCuttingLines is enabled
-              if (showCuttingLines) {
-                if (isCutOnRight) {
-                  addElement(
-                    <Line
-                      x1={roomX + scaledRoomWidth}
-                      y1={tileY}
-                      x2={roomX + scaledRoomWidth}
-                      y2={tileY + actualHeight}
-                      stroke={theme.colors.error}
-                      strokeWidth={2}
-                    />
-                  );
-                }
-                
-                if (isCutOnBottom) {
-                  addElement(
-                    <Line
-                      x1={tileX}
-                      y1={roomY + scaledRoomLength}
-                      x2={tileX + actualWidth}
-                      y2={roomY + scaledRoomLength}
-                      stroke={theme.colors.error}
-                      strokeWidth={2}
-                    />
-                  );
-                }
-              }
             }
           }
         }
         break;
-        
       case 'brick':
         for (let y = 0; y < tilesAcrossLength; y++) {
-          // Apply offset for brick pattern on alternate rows
           const rowOffset = (y % 2) * (scaledTileWidth / 2);
-          
           for (let x = -0.5; x < tilesAcrossWidth + 0.5; x++) {
-            const tileX = roomX + x * tileWithGroutWidth + rowOffset;
-            const tileY = roomY + y * tileWithGroutHeight;
-            
-            // Check if this tile would be visible in the room
-            if (tileX + scaledTileWidth > roomX && 
-                tileX < roomX + scaledRoomWidth && 
-                tileY + scaledTileHeight > roomY && 
-                tileY < roomY + scaledRoomLength) {
-              
-              // Calculate if and how the tile is cut
-              const isCutOnLeft = tileX < roomX;
-              const isCutOnRight = tileX + scaledTileWidth > roomX + scaledRoomWidth;
-              const isCutOnTop = tileY < roomY;
-              const isCutOnBottom = tileY + scaledTileHeight > roomY + scaledRoomLength;
-              
-              // Calculate actual position and dimensions of visible part of tile
-              const visibleX = Math.max(tileX, roomX);
-              const visibleY = Math.max(tileY, roomY);
-              const visibleWidth = Math.min(tileX + scaledTileWidth, roomX + scaledRoomWidth) - visibleX;
-              const visibleHeight = Math.min(tileY + scaledTileHeight, roomY + scaledRoomLength) - visibleY;
-              
-              // Draw the visible part of the tile
+            const tileX = roomX + x * (scaledTileWidth + scaledGroutWidth) + rowOffset;
+            const tileY = roomY + y * (scaledTileHeight + scaledGroutWidth);
+            const isCutOnRight = tileX + scaledTileWidth > roomX + scaledRoomWidth;
+            const isCutOnBottom = tileY + scaledTileHeight > roomY + scaledRoomLength;
+            const actualWidth = isCutOnRight
+              ? roomX + scaledRoomWidth - tileX
+              : scaledTileWidth;
+            const actualHeight = isCutOnBottom
+              ? roomY + scaledRoomLength - tileY
+              : scaledTileHeight;
+            const inset = scaledGroutWidth / 2;
+            const tileRectX = tileX + inset;
+            const tileRectY = tileY + inset;
+            const tileRectWidth = Math.max(0, actualWidth - scaledGroutWidth);
+            const tileRectHeight = Math.max(0, actualHeight - scaledGroutWidth);
+            if (tileRectWidth > 0 && tileRectHeight > 0 && tileRectX < roomX + scaledRoomWidth && tileRectY < roomY + scaledRoomLength) {
               addElement(
                 <Rect
-                  x={visibleX}
-                  y={visibleY}
-                  width={visibleWidth}
-                  height={visibleHeight}
+                  x={tileRectX}
+                  y={tileRectY}
+                  width={tileRectWidth}
+                  height={tileRectHeight}
                   fill={config.tileColor}
-                  stroke={(isCutOnLeft || isCutOnRight || isCutOnTop || isCutOnBottom) ? 
-                    theme.colors.error : config.groutColor}
-                  strokeWidth={(isCutOnLeft || isCutOnRight || isCutOnTop || isCutOnBottom) ? 
-                    1.5 : scaledGroutWidth}
-                  strokeDasharray={(isCutOnLeft || isCutOnRight || isCutOnTop || isCutOnBottom) ? 
-                    '3,3' : ''}
                 />
               );
-              
-              // Add cutting lines if needed and showCuttingLines is enabled
-              if (showCuttingLines) {
-                if (isCutOnLeft && tileY + scaledTileHeight > roomY && tileY < roomY + scaledRoomLength) {
-                  addElement(
-                    <Line
-                      x1={roomX}
-                      y1={Math.max(tileY, roomY)}
-                      x2={roomX}
-                      y2={Math.min(tileY + scaledTileHeight, roomY + scaledRoomLength)}
-                      stroke={theme.colors.error}
-                      strokeWidth={2}
-                    />
-                  );
-                }
-                
-                if (isCutOnRight && tileY + scaledTileHeight > roomY && tileY < roomY + scaledRoomLength) {
-                  addElement(
-                    <Line
-                      x1={roomX + scaledRoomWidth}
-                      y1={Math.max(tileY, roomY)}
-                      x2={roomX + scaledRoomWidth}
-                      y2={Math.min(tileY + scaledTileHeight, roomY + scaledRoomLength)}
-                      stroke={theme.colors.error}
-                      strokeWidth={2}
-                    />
-                  );
-                }
-                
-                if (isCutOnTop && tileX + scaledTileWidth > roomX && tileX < roomX + scaledRoomWidth) {
-                  addElement(
-                    <Line
-                      x1={Math.max(tileX, roomX)}
-                      y1={roomY}
-                      x2={Math.min(tileX + scaledTileWidth, roomX + scaledRoomWidth)}
-                      y2={roomY}
-                      stroke={theme.colors.error}
-                      strokeWidth={2}
-                    />
-                  );
-                }
-                
-                if (isCutOnBottom && tileX + scaledTileWidth > roomX && tileX < roomX + scaledRoomWidth) {
-                  addElement(
-                    <Line
-                      x1={Math.max(tileX, roomX)}
-                      y1={roomY + scaledRoomLength}
-                      x2={Math.min(tileX + scaledTileWidth, roomX + scaledRoomWidth)}
-                      y2={roomY + scaledRoomLength}
-                      stroke={theme.colors.error}
-                      strokeWidth={2}
-                    />
-                  );
-                }
-              }
             }
           }
         }
         break;
-        
-      // Additional patterns can be implemented similarly
-      // This is a simplified version for now focusing on grid and brick
       default:
-        // Default to grid if pattern not implemented
+        // Fallback to grid logic for any other pattern
         for (let y = 0; y < tilesAcrossLength; y++) {
           for (let x = 0; x < tilesAcrossWidth; x++) {
-            const tileX = roomX + x * tileWithGroutWidth;
-            const tileY = roomY + y * tileWithGroutHeight;
-            
-            // Check if this tile needs to be cut
+            const tileX = roomX + x * (scaledTileWidth + scaledGroutWidth);
+            const tileY = roomY + y * (scaledTileHeight + scaledGroutWidth);
             const isCutOnRight = tileX + scaledTileWidth > roomX + scaledRoomWidth;
             const isCutOnBottom = tileY + scaledTileHeight > roomY + scaledRoomLength;
-            
-            // Calculate actual dimensions
-            const actualWidth = isCutOnRight 
-              ? roomX + scaledRoomWidth - tileX 
+            const actualWidth = isCutOnRight
+              ? roomX + scaledRoomWidth - tileX
               : scaledTileWidth;
-            const actualHeight = isCutOnBottom 
-              ? roomY + scaledRoomLength - tileY 
+            const actualHeight = isCutOnBottom
+              ? roomY + scaledRoomLength - tileY
               : scaledTileHeight;
-            
-            // Only draw tiles that would be visible
-            if (tileX < roomX + scaledRoomWidth && tileY < roomY + scaledRoomLength) {
+            const inset = scaledGroutWidth / 2;
+            const tileRectX = tileX + inset;
+            const tileRectY = tileY + inset;
+            const tileRectWidth = Math.max(0, actualWidth - scaledGroutWidth);
+            const tileRectHeight = Math.max(0, actualHeight - scaledGroutWidth);
+            if (tileRectWidth > 0 && tileRectHeight > 0 && tileRectX < roomX + scaledRoomWidth && tileRectY < roomY + scaledRoomLength) {
               addElement(
                 <Rect
-                  x={tileX}
-                  y={tileY}
-                  width={actualWidth}
-                  height={actualHeight}
+                  x={tileRectX}
+                  y={tileRectY}
+                  width={tileRectWidth}
+                  height={tileRectHeight}
                   fill={config.tileColor}
-                  stroke={isCutOnRight || isCutOnBottom ? theme.colors.error : config.groutColor}
-                  strokeWidth={isCutOnRight || isCutOnBottom ? 1.5 : scaledGroutWidth}
-                  strokeDasharray={isCutOnRight || isCutOnBottom ? '3,3' : ''}
                 />
               );
             }
           }
         }
+        break;
     }
     
     // Add dimensions if needed

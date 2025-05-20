@@ -186,16 +186,19 @@ export const calculateOptimalLayout = (
   totalTiles: number;
 } => {
   // Calculate effective dimensions including grout
+  // Only add grout width once between tiles
   const effectiveTileWidth = tileWidth + groutWidth;
   const effectiveTileLength = tileLength + groutWidth;
 
   // Calculate number of tiles needed in each direction
-  const tilesAcrossWidth = Math.ceil(roomWidth / effectiveTileWidth);
-  const tilesAcrossLength = Math.ceil(roomLength / effectiveTileLength);
+  // We need to account for the grout at the edges
+  const tilesAcrossWidth = Math.ceil((roomWidth - groutWidth) / effectiveTileWidth);
+  const tilesAcrossLength = Math.ceil((roomLength - groutWidth) / effectiveTileLength);
 
   // Calculate cut sizes for the last tile in each direction
-  const widthCovered = (tilesAcrossWidth - 1) * effectiveTileWidth + tileWidth;
-  const lengthCovered = (tilesAcrossLength - 1) * effectiveTileLength + tileLength;
+  // For the last tile, we don't need to add grout width
+  const widthCovered = (tilesAcrossWidth - 1) * effectiveTileWidth + tileWidth + groutWidth;
+  const lengthCovered = (tilesAcrossLength - 1) * effectiveTileLength + tileLength + groutWidth;
 
   const widthCutSize = widthCovered - roomWidth;
   const lengthCutSize = lengthCovered - roomLength;
