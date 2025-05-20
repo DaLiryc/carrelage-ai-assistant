@@ -21,6 +21,7 @@ import theme from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import TilePreview from '../../components/tile/TilePreview';
 import { TileConfig } from '../../types/tileConfig';
+import { ProjectData, RoomDimensions } from '../../types/project';
 
 type PreviewScreenProps = {
   navigation: StackNavigationProp<RootStackParamList, 'Preview'>;
@@ -32,9 +33,9 @@ type PreviewScreenProps = {
  */
 const PreviewScreen: React.FC<PreviewScreenProps> = ({ navigation, route }) => {
   const logger = useLogger('PreviewScreen');
-  // Handle both cases: receiving config directly or projectId
-  const routeParams = route.params as any; // Type assertion to handle both cases
+  const { projectData } = route.params; // Expect projectData
   const [config, setConfig] = useState<TileConfig | null>(null);
+  const [roomDimensions, setRoomDimensions] = useState<RoomDimensions | null>(null); // Add state for roomDimensions
   const [isLoading, setIsLoading] = useState(true);
   const [previewWidth, setPreviewWidth] = useState(300);
   const [previewHeight, setPreviewHeight] = useState(300);
@@ -42,54 +43,25 @@ const PreviewScreen: React.FC<PreviewScreenProps> = ({ navigation, route }) => {
   useEffect(() => {
     logger.log('Preview Screen mounted');
     
-    // Check if we received config directly or need to load it from projectId
-    if (routeParams.config) {
-      logger.log('Config received directly:', routeParams.config);
-      setConfig(routeParams.config);
-      // Simulate loading for a brief moment
-      const timer = setTimeout(() => {
-        setIsLoading(false);
-      }, 500);
-      
-      return () => {
-        clearTimeout(timer);
-      };
-    } else if (routeParams.projectId) {
-      logger.log('ProjectId received, need to load config:', routeParams.projectId);
-      // Here you would load the config from the project
-      // For now, we'll use a default config
-      const defaultConfig: TileConfig = {
-        pattern: 'grid',
-        tileColor: '#FFFFFF',
-        groutColor: '#CCCCCC',
-        tileWidth: '30',
-        tileHeight: '30',
-        groutWidth: '3',
-      };
-      
-      setConfig(defaultConfig);
-      // Simulate loading for a brief moment
-      const timer = setTimeout(() => {
-        setIsLoading(false);
-      }, 500);
-      
-      return () => {
-        clearTimeout(timer);
-      };
+    if (projectData && projectData.tileConfig && projectData.dimensions) {
+      logger.log('ProjectData received:', projectData);
+      setConfig(projectData.tileConfig);
+      setRoomDimensions(projectData.dimensions); // Set roomDimensions
+      setIsLoading(false);
     } else {
-      // No config or projectId provided
-      logger.error('No config or projectId provided');
+      logger.error('ProjectData is missing or incomplete', projectData);
       Alert.alert(
         'Error',
-        'No tile configuration found. Please go back and try again.',
+        'Project data is missing or incomplete. Please go back and try again.',
         [{ text: 'OK', onPress: () => navigation.goBack() }]
       );
+      setIsLoading(false);
     }
     
     return () => {
       logger.log('Preview Screen unmounted');
     };
-  }, [routeParams]);
+  }, [projectData, logger, navigation]);
 
   // Handle preview container size measurement
   const onPreviewContainerLayout = (event: any) => {
@@ -103,8 +75,12 @@ const PreviewScreen: React.FC<PreviewScreenProps> = ({ navigation, route }) => {
   };
 
   const handleContinue = () => {
-    // Navigate to cutting guide with the current config
-    navigation.navigate('CuttingGuide', { projectId: routeParams.projectId || 'temp' });
+    if (projectData) {
+      navigation.navigate('CuttingGuide', { projectData }); // Pass the full projectData
+    } else {
+      logger.error('Cannot navigate to CuttingGuide, projectData is missing');
+      Alert.alert('Error', 'Could not retrieve project data to proceed.');
+    }
   };
 
   const handleAdjustLayout = () => {

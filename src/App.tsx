@@ -78,12 +78,12 @@ const AppContent = () => {
               />
               <Stack.Screen 
                 name="CuttingGuide" 
-                component={require('./screens/cuttingguide/CuttingGuideScreen').default} 
+                component={require('./screens/preview/CuttingGuideScreen.tsx').default} 
                 options={{ title: 'Cutting Guide' }}
               />
               <Stack.Screen 
                 name="MaterialEstimate" 
-                component={require('./screens/materialestimate/MaterialEstimateScreen').default} 
+                component={require('./screens/preview/MaterialEstimateScreen.tsx').default} 
                 options={{ title: 'Material Estimate' }}
               />
               <Stack.Screen 

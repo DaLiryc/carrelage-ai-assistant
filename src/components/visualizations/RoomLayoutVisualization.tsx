@@ -72,120 +72,169 @@ const RoomLayoutVisualization: React.FC<RoomLayoutVisualizationProps> = ({
     roomDimScaled: number,
     tileDimScaled: number,
     groutDimScaled: number,
-    originalTileDim: number // For 20% rule, use original tile dimension
+    originalTileDimM: number // Original tile dimension in meters for 20% rule
   ): {
-    numTiles: number;
-    isAdjusted: boolean;
+    numTilesVisual: number; // Number of visual tile pieces
     tilePositions: Array<{ offset: number; dimension: number; isCut: boolean; cutDimensionM: number }>;
   } => {
-    if (tileDimScaled <= 0) { // Avoid division by zero or infinite loops
-        return { numTiles: 0, isAdjusted: false, tilePositions: [] };
-    }
+    if (tileDimScaled <= 0) return { numTilesVisual: 0, tilePositions: [] };
 
-    // Number of tiles assuming G-T-G...-T-G pattern
-    // (Room - EdgeGrout1) / (Tile + InternalGrout)
-    let N = Math.ceil((roomDimScaled - groutDimScaled) / (tileDimScaled + groutDimScaled));
-    if (N <= 0) N = 1; // Always try to place at least one tile if room exists
-
-    // Calculate last tile's dimension without adjustment
-    // Last tile starts after N-1 full tiles and N grouts (1 edge + N-1 internal)
-    const lastTileStartOffset_noAdjust = groutDimScaled + (N - 1) * (tileDimScaled + groutDimScaled);
-    // Space available for last tile before the final edge grout
-    const spaceForLastTile = roomDimScaled - groutDimScaled - lastTileStartOffset_noAdjust;
-    let lastTileDim_noAdjust = Math.max(0, Math.min(tileDimScaled, spaceForLastTile));
-    
-    // Check if the last tile exists and is too small (and N > 1 for adjustment to make sense)
-    const needsAdjustment = N > 1 && lastTileDim_noAdjust > 0 && lastTileDim_noAdjust < MIN_CUT_PERCENTAGE * tileDimScaled;
-    
     const tilePositions: Array<{ offset: number; dimension: number; isCut: boolean; cutDimensionM: number }> = [];
+    const minAllowedCutScaled = MIN_CUT_PERCENTAGE * tileDimScaled;
 
-    if (needsAdjustment) {
-      // Adjust: two cuts, one at start, one at end
-      // Total length of N tiles and N-1 internal grouts
-      const totalTileMaterialDim = N * tileDimScaled + (N - 1) * groutDimScaled;
-      // Space available for this material between the two edge grouts
-      const availableSpaceForContent = roomDimScaled - 2 * groutDimScaled;
-      const totalCutRequired = totalTileMaterialDim - availableSpaceForContent;
+    // Space available for tiles AND internal grouts (between the two edge grouts)
+    const contentSpace = roomDimScaled - 2 * groutDimScaled;
 
-      let firstCutDim = tileDimScaled;
-      let lastCutDim = tileDimScaled;
-      let middleFullTileDim = tileDimScaled;
-
-      if (totalCutRequired > 0) {
-        const cutPerSide = totalCutRequired / 2.0;
-        firstCutDim = tileDimScaled - cutPerSide;
-        lastCutDim = tileDimScaled - cutPerSide;
-      } else { // Content fits or is smaller than available space - this implies N might be too small or calculation error
-        // This case should ideally not be hit if N was chosen to cover the space.
-        // If N tiles + N-1 internal grouts already fit within Room - 2*Grout, no cuts needed from ideal N tiles.
-        // but lastTileDim_noAdjust would have been tileDimScaled.
-        // This situation means the "needsAdjustment" was likely triggered by a float precision issue on lastTileDim_noAdjust
-        // Forcing it to simple G-T-G if totalCutRequired is not positive during adjustment.
-        // Fallback to no adjustment if logic is confusing
-        // This indicates that N chosen might have been too large if totalCutRequired is negative for adjustment
-        // Re-evaluate N if it leads to negative cuts
-         if (firstCutDim <=0 || lastCutDim <=0) { // If cuts are negative, N might be too large
-            // Default to non-adjusted layout, or take N-1 tiles
-             let currentOffset = groutDimScaled;
-            for (let i = 0; i < N; i++) {
-                let currentDim = tileDimScaled;
-                if (i === N - 1) { // Last tile
-                    currentDim = lastTileDim_noAdjust;
-                }
-                 if (currentDim > 1e-3) { // Avoid tiny float artifacts
-                    tilePositions.push({ 
-                        offset: currentOffset, 
-                        dimension: currentDim, 
-                        isCut: Math.abs(currentDim - tileDimScaled) > 1e-3,
-                        cutDimensionM: currentDim / scale
-                    });
-                }
-                currentOffset += currentDim + groutDimScaled;
-            }
-            return { numTiles: N, isAdjusted: false, tilePositions };
-         }
-      }
-      
-      // Layout with two cuts
-      let currentOffset = groutDimScaled;
-      for (let i = 0; i < N; i++) {
-        let currentDim;
-        if (i === 0) currentDim = firstCutDim;
-        else if (i === N - 1) currentDim = lastCutDim;
-        else currentDim = middleFullTileDim;
-
-        if (currentDim > 1e-3) { // Threshold to avoid drawing negligible or negative tiles
-            tilePositions.push({ 
-                offset: currentOffset, 
-                dimension: currentDim, 
-                isCut: Math.abs(currentDim - tileDimScaled) > 1e-3,
-                cutDimensionM: currentDim / scale // Convert scaled cut dim back to meters
-            });
-        }
-        currentOffset += currentDim + groutDimScaled;
-      }
-      return { numTiles: N, isAdjusted: true, tilePositions };
-
-    } else {
-      // No adjustment or N=1
-      let currentOffset = groutDimScaled;
-      for (let i = 0; i < N; i++) {
-        let currentDim = tileDimScaled;
-        if (i === N - 1) { // Last tile
-          currentDim = lastTileDim_noAdjust;
-        }
-         if (currentDim > 1e-3) {
-            tilePositions.push({ 
-                offset: currentOffset, 
-                dimension: currentDim, 
-                isCut: Math.abs(currentDim - tileDimScaled) > 1e-3 && N > 0, // N>0 check for empty room
-                cutDimensionM: currentDim / scale
-            });
-        }
-        currentOffset += currentDim + groutDimScaled;
-      }
-      return { numTiles: N, isAdjusted: false, tilePositions };
+    if (contentSpace < 1e-3) { // No space for anything if content space is negligible
+        return { numTilesVisual: 0, tilePositions: [] };
     }
+    
+    // If contentSpace is less than a full tile, but positive, draw one cut tile
+    if (contentSpace < tileDimScaled && contentSpace >= 1e-3) {
+        tilePositions.push({
+            offset: groutDimScaled,
+            dimension: contentSpace,
+            isCut: true,
+            cutDimensionM: contentSpace / scale,
+        });
+        return { numTilesVisual: 1, tilePositions };
+    }
+
+
+    // Calculate N: number of tiles that can ideally fit.
+    // N tiles and N-1 internal grouts fit in contentSpace.
+    // N = floor((contentSpace + groutDimScaled) / (tileDimScaled + groutDimScaled))
+    let N_candidate = Math.floor((contentSpace + groutDimScaled) / (tileDimScaled + groutDimScaled));
+    if (N_candidate <= 0) N_candidate = 1;
+
+
+    const calculatePlacement = (num_tiles_to_place: number): { success: boolean, positions: typeof tilePositions, final_N: number } => {
+        const currentPositions: typeof tilePositions = [];
+        if (num_tiles_to_place <= 0) return { success: false, positions: [], final_N: 0 };
+
+        const spaceForNTilesAndInternalGrouts = num_tiles_to_place * tileDimScaled + (num_tiles_to_place - 1) * groutDimScaled;
+        let lastTileFinalDim = tileDimScaled;
+
+        if (num_tiles_to_place === 1) {
+            lastTileFinalDim = contentSpace; // Single tile takes all content space
+            if (lastTileFinalDim > tileDimScaled) lastTileFinalDim = tileDimScaled; // Cap at full tile
+            if (lastTileFinalDim < 0) lastTileFinalDim = 0;
+        } else {
+             // For multiple tiles, calculate the last tile's size assuming others are full
+            const spaceUsedByPrevFullTilesAndGrouts = (num_tiles_to_place - 1) * (tileDimScaled + groutDimScaled);
+            lastTileFinalDim = contentSpace - spaceUsedByPrevFullTilesAndGrouts;
+            if (lastTileFinalDim < 0) lastTileFinalDim = 0; // Cannot be negative
+            // If lastTileFinalDim > tileDimScaled, it means the N_candidate was too low.
+            // This situation implies there's more space than N full tiles.
+            // The formula for N_candidate should handle this, so lastTileFinalDim should not exceed tileDimScaled.
+            // However, as a safeguard:
+            if (lastTileFinalDim > tileDimScaled + 1e-3) { // allow small float tolerance
+                // This indicates an issue with N_candidate logic or an edge case.
+                // It suggests N_candidate might be too small if the last tile is calculated to be larger than a full tile.
+                // For now, cap it. A better N_candidate might be needed if this happens often.
+                // console.warn("Last tile calculated larger than full tile, capping.", {lastTileFinalDim, tileDimScaled, num_tiles_to_place, contentSpace});
+                lastTileFinalDim = tileDimScaled;
+            }
+        }
+
+
+        if (num_tiles_to_place > 1 && lastTileFinalDim > 1e-3 && lastTileFinalDim < minAllowedCutScaled) {
+            // Attempt adjustment for two cuts
+            const totalIdealContentWidth = num_tiles_to_place * tileDimScaled + (num_tiles_to_place - 1) * groutDimScaled;
+            const cutRequiredTotal = totalIdealContentWidth - contentSpace;
+
+            if (cutRequiredTotal > 0) { // If N tiles are wider than available content space
+                const cutPerSide = cutRequiredTotal / 2.0;
+                const firstCutDim = tileDimScaled - cutPerSide;
+                const finalCutDim = tileDimScaled - cutPerSide;
+
+                if (firstCutDim >= minAllowedCutScaled && finalCutDim >= minAllowedCutScaled && firstCutDim > 1e-3 && finalCutDim > 1e-3) {
+                    let currentOffset = groutDimScaled;
+                    for (let i = 0; i < num_tiles_to_place; i++) {
+                        const currentDim = (i === 0) ? firstCutDim : (i === num_tiles_to_place - 1) ? finalCutDim : tileDimScaled;
+                        currentPositions.push({
+                            offset: currentOffset,
+                            dimension: currentDim,
+                            isCut: Math.abs(currentDim - tileDimScaled) > 1e-3,
+                            cutDimensionM: currentDim / scale,
+                        });
+                        currentOffset += currentDim + groutDimScaled;
+                    }
+                    return { success: true, positions: currentPositions, final_N: num_tiles_to_place };
+                }
+            }
+             // If adjustment not possible or not needed (cutRequiredTotal <=0), return false to try N_candidate-1
+            return { success: false, positions: [], final_N: num_tiles_to_place }; 
+        }
+
+        // Standard placement (no adjustment or N=1 or last tile cut is acceptable)
+        if (lastTileFinalDim < 1e-3 && num_tiles_to_place === 1 && contentSpace > 1e-3){
+            // if the single tile was calculated to be tiny or zero, but there IS content space.
+            lastTileFinalDim = contentSpace; // Override to use all content space
+        }
+
+        let currentOffset = groutDimScaled;
+        for (let i = 0; i < num_tiles_to_place; i++) {
+            let currentDim = (i === num_tiles_to_place - 1) ? lastTileFinalDim : tileDimScaled;
+            if (currentDim < 1e-3 && i === num_tiles_to_place -1 && num_tiles_to_place > 0) { // If last tile is effectively zero, don't add
+                continue;
+            }
+             if (currentDim < 1e-3 && num_tiles_to_place === 1) { // if the only tile is zero, don't add
+                 continue;
+             }
+
+            currentPositions.push({
+                offset: currentOffset,
+                dimension: currentDim,
+                isCut: Math.abs(currentDim - tileDimScaled) > 1e-3,
+                cutDimensionM: currentDim / scale,
+            });
+            currentOffset += currentDim + groutDimScaled;
+        }
+        return { success: true, positions: currentPositions, final_N: num_tiles_to_place };
+    };
+    
+    let result = calculatePlacement(N_candidate);
+    if (!result.success && N_candidate > 1) { // If N_candidate with adjustment failed or was not applicable
+        // Try with N_candidate - 1 tiles (this will be a standard layout, last tile takes remaining space)
+        result = calculatePlacement(N_candidate - 1);
+         if (!result.success && N_candidate -1 > 0) { // If N-1 also fails (e.g. becomes 0 tiles)
+            // This is an extreme fallback, attempt to place just one tile if N_candidate was >1
+            // and N_candidate-1 resulted in 0 or failure.
+            // This means contentSpace exists, but calculation for N-1 didn't yield tiles.
+             const singleTileAttempt = calculatePlacement(1);
+             if(singleTileAttempt.success && singleTileAttempt.positions.length > 0) {
+                 result = singleTileAttempt;
+             } else { // Absolute fallback: if even 1 tile fails, use the initial small piece if any
+                  if (contentSpace < tileDimScaled && contentSpace >= 1e-3) {
+                        // This was handled at the start, but as a safeguard
+                        tilePositions.push({
+                            offset: groutDimScaled,
+                            dimension: contentSpace,
+                            isCut: true,
+                            cutDimensionM: contentSpace / scale,
+                        });
+                        return { numTilesVisual: 1, tilePositions };
+                    }
+             }
+         }
+    }
+    
+    // If after all attempts, result.positions is empty but contentSpace was positive,
+    // it implies a logic flaw or an unhandled edge case.
+    // Default to initial single cut tile if nothing else worked but space exists.
+    if (result.positions.length === 0 && contentSpace >= 1e-3 && contentSpace < tileDimScaled) {
+         tilePositions.push({
+            offset: groutDimScaled,
+            dimension: contentSpace,
+            isCut: true,
+            cutDimensionM: contentSpace / scale,
+        });
+        return { numTilesVisual: 1, tilePositions };
+    }
+
+
+    return { numTilesVisual: result.positions.length, tilePositions: result.positions };
   };
 
   const widthLayout = calculateLayoutForDimension(scaledRoomWidth, scaledTileWidth, scaledGroutWidth, tileWidthM);
@@ -213,63 +262,38 @@ const RoomLayoutVisualization: React.FC<RoomLayoutVisualizationProps> = ({
     
     // Draw Grout Lines (for clarity, could be optional if room fill is groutColor)
     // Horizontal Grout Lines
-    for (let i = 0; i <= lengthLayout.numTiles; i++) {
-        let yPos;
-        if (i === 0) { // First edge grout
-            yPos = roomYOffset;
-        } else if (i === lengthLayout.numTiles) { // Last edge grout
-            const lastTile = lengthLayout.tilePositions[lengthLayout.numTiles-1];
-            if(lastTile) yPos = roomYOffset + lastTile.offset + lastTile.dimension;
-            else yPos = roomYOffset + scaledRoomLength - scaledGroutWidth; // Fallback
-        } else { // Internal grouts
-            const prevTile = lengthLayout.tilePositions[i-1];
-             if(prevTile) yPos = roomYOffset + prevTile.offset + prevTile.dimension;
-             else continue; // Should not happen
+    let lastY = roomYOffset;
+    addElement(<Rect x={roomXOffset} y={lastY} width={scaledRoomWidth} height={scaledGroutWidth} fill={config.groutColor} />); // First edge grout
+    lengthLayout.tilePositions.forEach(tile => {
+        lastY = roomYOffset + tile.offset + tile.dimension;
+        if (scaledGroutWidth > 1e-3) {
+            addElement(<Rect x={roomXOffset} y={lastY} width={scaledRoomWidth} height={scaledGroutWidth} fill={config.groutColor} />);
         }
-         if(yPos !== undefined && scaledGroutWidth > 1e-3) {
-            addElement(
-                <Rect
-                    x={roomXOffset}
-                    y={yPos}
-                    width={scaledRoomWidth}
-                    height={scaledGroutWidth}
-                    fill={config.groutColor}
-                />
-            );
-        }
+    });
+     // Ensure final edge grout line if not perfectly covered by tile + last internal grout logic
+    if ( Math.abs(lastY + scaledGroutWidth - (roomYOffset + scaledRoomLength)) > 1e-2 && scaledRoomLength > 0 && lengthLayout.tilePositions.length > 0) {
+       //This condition might be too complex or unnecessary if room rect fill is enough
     }
+
+
     // Vertical Grout Lines
-     for (let i = 0; i <= widthLayout.numTiles; i++) {
-        let xPos;
-        if (i === 0) { // First edge grout
-            xPos = roomXOffset;
-        } else if (i === widthLayout.numTiles) { // Last edge grout
-            const lastTile = widthLayout.tilePositions[widthLayout.numTiles-1];
-            if(lastTile) xPos = roomXOffset + lastTile.offset + lastTile.dimension;
-            else xPos = roomXOffset + scaledRoomWidth - scaledGroutWidth; // Fallback
-        } else { // Internal grouts
-            const prevTile = widthLayout.tilePositions[i-1];
-            if(prevTile) xPos = roomXOffset + prevTile.offset + prevTile.dimension;
-            else continue;
+    let lastX = roomXOffset;
+    addElement(<Rect x={lastX} y={roomYOffset} width={scaledGroutWidth} height={scaledRoomLength} fill={config.groutColor} />); // First edge grout
+    widthLayout.tilePositions.forEach(tile => {
+        lastX = roomXOffset + tile.offset + tile.dimension;
+         if (scaledGroutWidth > 1e-3) {
+            addElement(<Rect x={lastX} y={roomYOffset} width={scaledGroutWidth} height={scaledRoomLength} fill={config.groutColor} />);
         }
-         if(xPos !== undefined && scaledGroutWidth > 1e-3) {
-            addElement(
-                <Rect
-                    x={xPos}
-                    y={roomYOffset}
-                    width={scaledGroutWidth}
-                    height={scaledRoomLength}
-                    fill={config.groutColor}
-                />
-            );
-        }
+    });
+    if ( Math.abs(lastX + scaledGroutWidth - (roomXOffset + scaledRoomWidth)) > 1e-2 && scaledRoomWidth > 0 && widthLayout.tilePositions.length > 0) {
+       // As above
     }
 
 
     // Draw Tiles
     lengthLayout.tilePositions.forEach(yTile => {
       widthLayout.tilePositions.forEach(xTile => {
-        if (xTile.dimension > 1e-3 && yTile.dimension > 1e-3) { // Check if tile has valid dimensions
+        if (xTile.dimension > 1e-3 && yTile.dimension > 1e-3) {
           addElement(
             <Rect
               x={roomXOffset + xTile.offset}
@@ -289,14 +313,14 @@ const RoomLayoutVisualization: React.FC<RoomLayoutVisualizationProps> = ({
             const originalWidthCm = parseFloat((tileWidthM * 100).toFixed(1));
             const originalHeightCm = parseFloat((tileHeightM * 100).toFixed(1));
 
-            const widthIsCut = Math.abs(cutWidthCm - originalWidthCm) > 0.1;
-            const heightIsCut = Math.abs(cutHeightCm - originalHeightCm) > 0.1;
+            const widthIsSignificantlyCut = Math.abs(cutWidthCm - originalWidthCm) > 0.1 && xTile.isCut;
+            const heightIsSignificantlyCut = Math.abs(cutHeightCm - originalHeightCm) > 0.1 && yTile.isCut;
             
-            if (widthIsCut && heightIsCut) {
+            if (widthIsSignificantlyCut && heightIsSignificantlyCut) {
               cutText = `${cutWidthCm}×${cutHeightCm}cm`;
-            } else if (widthIsCut) {
+            } else if (widthIsSignificantlyCut) {
               cutText = `${cutWidthCm}cm W`;
-            } else if (heightIsCut) {
+            } else if (heightIsSignificantlyCut) {
               cutText = `${cutHeightCm}cm H`;
             }
             

@@ -1,10 +1,18 @@
 ---
-description: Rules for all tasks in this project
+description: 
 globs: 
-alwaysApply: false
+alwaysApply: true
 ---
-
 # Your rule content
+
+Always check first if it exists a MCP server that could be used for the task at hand.
+If you don't find any usable MCP, search the web in order to find documentation and best practices, guides, tutorials, or whatever useful information for the task at hand.
+
+If encountering an issue, reflect on 3 main possible blocking points, find 3 best fixes, and build a step by step plan before doing any coding.
+
+Always add a comment at the start of each file describing what it is used for.
+
+Always write and update changes in corresponding documentation files once a task is done.
 
 - Always remember that the endgoal is to be able to ship a webapp, Android & iOS app, try to do what is the best compromise for the three to work and be easy to maintain and update
 

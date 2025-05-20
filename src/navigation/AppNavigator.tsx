@@ -10,7 +10,7 @@ import MeasurementsScreen from '../screens/MeasurementsScreen';
 import TileConfigScreen from '../screens/TileConfigScreen';
 import PreviewScreen from '../screens/preview/PreviewScreen';
 import CuttingGuideScreen from '../screens/preview/CuttingGuideScreen';
-import MaterialEstimateScreen from '../screens/MaterialEstimateScreen';
+import MaterialEstimateScreen from '../screens/preview/MaterialEstimateScreen';
 import PatternTutorialsScreen from '../screens/PatternTutorialsScreen';
 import OnboardingScreen from '../screens/onboarding/OnboardingScreen';
 

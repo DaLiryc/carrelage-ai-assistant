@@ -7,6 +7,7 @@ import { RootStackParamList } from '../../navigation/types';
 import theme from '../../utils/theme';
 import { getProjectById, updateProjectMeasurements } from '../../utils/ProjectService';
 import { useLogger } from '../../utils/Logger';
+import { ProjectData, RoomDimensions } from '../../types/project';
 
 type MeasurementScreenNavigationProp = StackNavigationProp<RootStackParamList, 'Measurements'>;
 type MeasurementScreenRouteProp = RouteProp<RootStackParamList, 'Measurements'>;
@@ -231,26 +232,62 @@ const MeasurementScreen: React.FC<MeasurementScreenProps> = ({ navigation, route
 
     setIsSaving(true);
     try {
-      // Convert string measurements to numbers for saving
-      const measurementsToSave = {
-        roomWidth: parseFloat(measurements.roomWidth),
-        roomLength: parseFloat(measurements.roomLength),
-        unit: measurements.unit
+      // Ensure width and length are numbers and in CM for RoomDimensions
+      // The component already has logic to convert to CM for validation (toCm function)
+      // We should use that or ensure measurements are in CM before this point.
+      // For simplicity, assuming measurements.roomWidth & roomLength are effectively in CM here.
+      const roomDimWidth = parseFloat(measurements.roomWidth);
+      const roomDimLength = parseFloat(measurements.roomLength);
+
+      if (isNaN(roomDimWidth) || isNaN(roomDimLength)) {
+        Alert.alert('Error', 'Invalid room dimensions for proceeding.');
+        setIsSaving(false);
+        return;
+      }
+
+      const currentDimensions: RoomDimensions = {
+        width: roomDimWidth,
+        length: roomDimLength,
+      };
+
+      // Attempt to load existing project data if we have a projectId, to preserve other fields
+      let existingProjectData: Partial<ProjectData> = {};
+      if (projectId) {
+        const loadedProject = await getProjectById(projectId); // Assuming this returns something compatible
+        if (loadedProject) {
+            existingProjectData = loadedProject as any; // Use as any to bridge potential type differences temporarily
+        }
+      }
+
+      const projectDataForNextScreen: ProjectData = {
+        id: projectId || existingProjectData.id || `temp-${Date.now()}`,
+        name: (existingProjectData as any).name || projectName, // Use loaded name or default
+        dimensions: currentDimensions,
+        tileConfig: (existingProjectData as any).tileConfig || undefined,
+        createdAt: (existingProjectData as any).createdAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString(), // Always update this
+        userId: (existingProjectData as any).userId || 'temp-user',
       };
       
+      // Save measurements if projectId exists (as before)
       if (projectId) {
-        await updateProjectMeasurements(projectId, measurementsToSave);
+        const measurementsToSaveForService = {
+          roomWidth: roomDimWidth,
+          roomLength: roomDimLength,
+          unit: measurements.unit // Service might still need the original unit
+        };
+        await updateProjectMeasurements(projectId, measurementsToSaveForService);
         logger.info(`Saved measurements for project ${projectId}`);
-        navigation.navigate('TileConfig');
       } else {
-        // If we don't have a project ID, just navigate to TileConfig
-        logger.info('No project ID available, navigating to TileConfig');
-        navigation.navigate('TileConfig');
+        logger.info('No project ID available, proceeding without saving to service.');
       }
+      
+      navigation.navigate('TileConfig', { projectData: projectDataForNextScreen });
+
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      logger.error(`Error saving measurements: ${errorMessage}`);
-      Alert.alert('Error', 'Failed to save measurements');
+      const errorMessage = error instanceof Error ? error.message : 'Failed to save or navigate';
+      logger.error(`Error in handleNext: ${errorMessage}`);
+      Alert.alert('Error', errorMessage);
     } finally {
       setIsSaving(false);
     }

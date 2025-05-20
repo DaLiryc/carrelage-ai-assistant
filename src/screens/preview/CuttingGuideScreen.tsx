@@ -38,19 +38,21 @@ interface CutTileInfo {
   cutType: 'first-cut' | 'last-cut' | 'middle-cut' | 'full-tile';
 }
 
+interface TilePlacementInfo {
+    sizeCm: number;
+    isCut: boolean;
+    type: 'first' | 'middle' | 'last';
+}
+
 interface CuttingDimensionInfo {
   dimensionName: 'Width' | 'Length';
   roomDimCm: number;
   tileDimCm: number;
   groutWidthCm: number;
-  tiles: Array<{
-    sizeCm: number;
-    isCut: boolean;
-    type: 'first' | 'middle' | 'last';
-  }>;
+  tiles: TilePlacementInfo[];
   numFullTiles: number;
   numCutTiles: number;
-  adjustedLayout: boolean;
+  actualNumTiles: number;
 }
 
 interface CuttingGuideData {
@@ -99,14 +101,14 @@ const CuttingGuideScreen: React.FC<Props> = ({ navigation, route }) => {
         setRoomDimensions(projectData.dimensions);
         setLoading(true);
         try {
-          const info = calculateCuttingInfo(
+          const info = calculateCuttingInfoLogic(
             projectData.dimensions,
             projectData.tileConfig
           );
           setCuttingInfo(info);
           logger.log('Cutting guide calculated:', info);
         } catch (error: any) {
-          logger.error('Error calculating cutting guide:', error.message);
+          logger.error('Error calculating cutting guide:', error.message, error.stack);
           Alert.alert('Error', `Could not calculate cutting guide: ${error.message}`);
           setCuttingInfo(null);
         }
@@ -124,7 +126,7 @@ const CuttingGuideScreen: React.FC<Props> = ({ navigation, route }) => {
     }, [projectData, logger])
   );
 
-  const calculateLayoutForDimensionCm = (
+  const calculateLayoutForDimensionCmLogic = (
     roomDimCm: number,
     tileDimCm: number,
     groutWidthCm: number,
@@ -139,93 +141,103 @@ const CuttingGuideScreen: React.FC<Props> = ({ navigation, route }) => {
         tiles: [],
         numFullTiles: 0,
         numCutTiles: 0,
-        adjustedLayout: false,
+        actualNumTiles: 0,
       };
     }
 
-    let N = Math.ceil((roomDimCm - groutWidthCm) / (tileDimCm + groutWidthCm));
-    if (N <= 0) N = 1;
+    const placedTilesArray: TilePlacementInfo[] = [];
+    const minAllowedCutCm = MIN_CUT_PERCENTAGE * tileDimCm;
+    const contentSpaceCm = roomDimCm - 2 * groutWidthCm;
 
-    const calculatedTiles: Array<{
-      sizeCm: number;
-      isCut: boolean;
-      type: 'first' | 'middle' | 'last';
-    }> = [];
+    if (contentSpaceCm < 1e-3) {
+        return { dimensionName, roomDimCm, tileDimCm, groutWidthCm, tiles: [], numFullTiles: 0, numCutTiles: 0, actualNumTiles: 0 };
+    }
 
-    const lastTileStartOffset_noAdjust = groutWidthCm + (N - 1) * (tileDimCm + groutWidthCm);
-    const spaceForLastTile = roomDimCm - groutWidthCm - lastTileStartOffset_noAdjust;
-    let lastTileDim_noAdjust = Math.max(0, Math.min(tileDimCm, spaceForLastTile));
+    if (contentSpaceCm < tileDimCm && contentSpaceCm >= 1e-3) {
+        placedTilesArray.push({
+            sizeCm: contentSpaceCm,
+            isCut: true,
+            type: 'first', // or 'single'
+        });
+        return { dimensionName, roomDimCm, tileDimCm, groutWidthCm, tiles: placedTilesArray, numFullTiles: 0, numCutTiles: 1, actualNumTiles: 1 };
+    }
 
-    const needsAdjustment = N > 1 && lastTileDim_noAdjust > 0 && lastTileDim_noAdjust < MIN_CUT_PERCENTAGE * tileDimCm;
-    let adjustedLayout = false;
+    let N_candidate = Math.floor((contentSpaceCm + groutWidthCm) / (tileDimCm + groutWidthCm));
+    if (N_candidate <= 0) N_candidate = 1;
 
-    if (needsAdjustment) {
-      adjustedLayout = true;
-      const totalTileMaterialDim = N * tileDimCm + (N - 1) * groutWidthCm;
-      const availableSpaceForContent = roomDimCm - 2 * groutWidthCm;
-      const totalCutRequired = totalTileMaterialDim - availableSpaceForContent;
-      
-      let firstCutDim = tileDimCm;
-      let lastCutDim = tileDimCm;
+    const attemptPlacement = (num_tiles_to_place: number): { success: boolean; positions: TilePlacementInfo[] } => {
+        const currentPositions: TilePlacementInfo[] = [];
+        if (num_tiles_to_place <= 0) return { success: false, positions: [] };
 
-      if (totalCutRequired > 0) {
-        const cutPerSide = totalCutRequired / 2.0;
-        firstCutDim = tileDimCm - cutPerSide;
-        lastCutDim = tileDimCm - cutPerSide;
-        if (firstCutDim < 1e-3 || lastCutDim < 1e-3) {
-            logger.warn('Adjusted cut dimension resulted in very small or negative size', {firstCutDim, lastCutDim, N});
-            adjustedLayout = false;
+        let lastTileFinalDimCm = tileDimCm;
+        if (num_tiles_to_place === 1) {
+            lastTileFinalDimCm = contentSpaceCm;
+            if (lastTileFinalDimCm > tileDimCm) lastTileFinalDimCm = tileDimCm;
+            if (lastTileFinalDimCm < 0) lastTileFinalDimCm = 0;
+        } else {
+            const spaceUsedByPrevFullTilesAndGrouts = (num_tiles_to_place - 1) * (tileDimCm + groutWidthCm);
+            lastTileFinalDimCm = contentSpaceCm - spaceUsedByPrevFullTilesAndGrouts;
+            if (lastTileFinalDimCm < 0) lastTileFinalDimCm = 0;
+            if (lastTileFinalDimCm > tileDimCm + 1e-3) {
+                 lastTileFinalDimCm = tileDimCm; // Cap, indicates N_candidate might be too low
+            }
         }
-      } 
-      if (adjustedLayout) {
-          for (let i = 0; i < N; i++) {
-            let currentDimCm;
-            let type: 'first' | 'middle' | 'last';
-            if (i === 0) {
-                currentDimCm = firstCutDim;
-                type = 'first';
-            } else if (i === N - 1) {
-                currentDimCm = lastCutDim;
-                type = 'last';
-            } else {
-                currentDimCm = tileDimCm;
-                type = 'middle';
+
+        if (num_tiles_to_place > 1 && lastTileFinalDimCm > 1e-3 && lastTileFinalDimCm < minAllowedCutCm) {
+            const totalIdealContentWidth = num_tiles_to_place * tileDimCm + (num_tiles_to_place - 1) * groutWidthCm;
+            const cutRequiredTotal = totalIdealContentWidth - contentSpaceCm;
+            if (cutRequiredTotal > 0) {
+                const cutPerSide = cutRequiredTotal / 2.0;
+                const firstCutDim = tileDimCm - cutPerSide;
+                const finalCutDim = tileDimCm - cutPerSide;
+                if (firstCutDim >= minAllowedCutCm && finalCutDim >= minAllowedCutCm && firstCutDim > 1e-3 && finalCutDim > 1e-3) {
+                    for (let i = 0; i < num_tiles_to_place; i++) {
+                        const currentDim = (i === 0) ? firstCutDim : (i === num_tiles_to_place - 1) ? finalCutDim : tileDimCm;
+                        currentPositions.push({ sizeCm: currentDim, isCut: Math.abs(currentDim - tileDimCm) > 1e-3, type: i === 0 ? 'first' : (i === num_tiles_to_place - 1 ? 'last' : 'middle') });
+                    }
+                    return { success: true, positions: currentPositions };
+                }
             }
-            if (currentDimCm > 1e-3) {
-              calculatedTiles.push({ 
-                sizeCm: currentDimCm, 
-                isCut: Math.abs(currentDimCm - tileDimCm) > 1e-3, 
-                type 
-              });
-            }
-          }
-      }
-    } 
+            return { success: false, positions: [] };
+        }
+        
+        if (lastTileFinalDimCm < 1e-3 && num_tiles_to_place === 1 && contentSpaceCm > 1e-3){
+            lastTileFinalDimCm = contentSpaceCm;
+        }
+
+        for (let i = 0; i < num_tiles_to_place; i++) {
+            let currentDim = (i === num_tiles_to_place - 1) ? lastTileFinalDimCm : tileDimCm;
+            if (currentDim < 1e-3 && i === num_tiles_to_place -1 && num_tiles_to_place > 0) continue;
+            if (currentDim < 1e-3 && num_tiles_to_place === 1) continue;
+            currentPositions.push({ sizeCm: currentDim, isCut: Math.abs(currentDim - tileDimCm) > 1e-3, type: i === 0 ? 'first' : (i === num_tiles_to_place - 1 ? 'last' : 'middle') });
+        }
+        return { success: true, positions: currentPositions };
+    };
+
+    let result = attemptPlacement(N_candidate);
+    if (!result.success && N_candidate > 1) {
+        result = attemptPlacement(N_candidate - 1);
+        if (!result.success && N_candidate - 1 > 0) {
+             const singleTileAttempt = attemptPlacement(1);
+             if(singleTileAttempt.success && singleTileAttempt.positions.length > 0) {
+                 result = singleTileAttempt;
+             } else {
+                  if (contentSpaceCm < tileDimCm && contentSpaceCm >= 1e-3) {
+                        placedTilesArray.push({ sizeCm: contentSpaceCm, isCut: true, type: 'first' });
+                        return { dimensionName, roomDimCm, tileDimCm, groutWidthCm, tiles: placedTilesArray, numFullTiles: 0, numCutTiles: 1, actualNumTiles: 1 };
+                    }
+             }
+        }
+    }
     
-    if (!adjustedLayout) {
-      for (let i = 0; i < N; i++) {
-        let currentDimCm = tileDimCm;
-        let type: 'first' | 'middle' | 'last';
-        if (i === 0) type = 'first';
-        else if (i === N-1) type = 'last';
-        else type = 'middle';
-
-        if (i === N - 1) {
-          currentDimCm = lastTileDim_noAdjust;
-        }
-         if (currentDimCm > 1e-3) {
-          calculatedTiles.push({ 
-            sizeCm: currentDimCm, 
-            isCut: Math.abs(currentDimCm - tileDimCm) > 1e-3 && N > 0, 
-            type 
-          });
-        }
-      }
+    if (result.positions.length === 0 && contentSpaceCm >= 1e-3 && contentSpaceCm < tileDimCm) {
+         placedTilesArray.push({ sizeCm: contentSpaceCm, isCut: true, type: 'first' });
+         return { dimensionName, roomDimCm, tileDimCm, groutWidthCm, tiles: placedTilesArray, numFullTiles: 0, numCutTiles: 1, actualNumTiles: 1 };
     }
 
     let numFullTiles = 0;
     let numCutTiles = 0;
-    calculatedTiles.forEach(tile => {
+    result.positions.forEach(tile => {
       if (tile.isCut) numCutTiles++;
       else numFullTiles++;
     });
@@ -235,45 +247,38 @@ const CuttingGuideScreen: React.FC<Props> = ({ navigation, route }) => {
       roomDimCm,
       tileDimCm,
       groutWidthCm,
-      tiles: calculatedTiles,
+      tiles: result.positions,
       numFullTiles,
       numCutTiles,
-      adjustedLayout,
+      actualNumTiles: result.positions.length,
     };
   };
 
-  const calculateCuttingInfo = (
+  const calculateCuttingInfoLogic = (
     currentRoomDimensions: RoomDimensions,
     currentConfig: TileConfig
   ): CuttingGuideData | null => {
     if (!currentConfig || !currentRoomDimensions) {
-        logger.warn('CalculateCuttingInfo called with null config or dimensions');
+        logger.warn('CalculateCuttingInfoLogic called with null config or dimensions');
         return null;
     }
 
     const tileWidthCm = parseFloat(currentConfig.tileWidth);
     const tileHeightCm = parseFloat(currentConfig.tileHeight);
-    const groutWidthCm = parseFloat(currentConfig.groutWidth) / 10; // mm to cm
+    const groutWidthCm = parseFloat(currentConfig.groutWidth) / 10;
 
-    const roomWidthCm = currentRoomDimensions.width * 100; // m to cm
-    const roomLengthCm = currentRoomDimensions.length * 100; // m to cm
+    const roomWidthCm = currentRoomDimensions.width * 100;
+    const roomLengthCm = currentRoomDimensions.length * 100;
 
-    if (
-      isNaN(tileWidthCm) || tileWidthCm <= 0 ||
-      isNaN(tileHeightCm) || tileHeightCm <= 0 ||
-      isNaN(groutWidthCm) || groutWidthCm < 0 ||
-      isNaN(roomWidthCm) || roomWidthCm <= 0 ||
-      isNaN(roomLengthCm) || roomLengthCm <= 0
-    ) {
-      logger.error('Invalid dimensions for calculation in calculateCuttingInfo', {tileWidthCm, tileHeightCm, groutWidthCm, roomWidthCm, roomLengthCm });
+    if (isNaN(tileWidthCm) || tileWidthCm <= 0 || isNaN(tileHeightCm) || tileHeightCm <= 0 || isNaN(groutWidthCm) || groutWidthCm < 0 || isNaN(roomWidthCm) || roomWidthCm <= 0 || isNaN(roomLengthCm) || roomLengthCm <= 0) {
+      logger.error('Invalid dimensions for calculation in CalculateCuttingInfoLogic', {tileWidthCm, tileHeightCm, groutWidthCm, roomWidthCm, roomLengthCm });
       throw new Error('Invalid dimensions provided for calculation.');
     }
 
-    const cutsByWidth = calculateLayoutForDimensionCm(roomWidthCm, tileWidthCm, groutWidthCm, 'Width');
-    const cutsByLength = calculateLayoutForDimensionCm(roomLengthCm, tileHeightCm, groutWidthCm, 'Length');
+    const cutsByWidth = calculateLayoutForDimensionCmLogic(roomWidthCm, tileWidthCm, groutWidthCm, 'Width');
+    const cutsByLength = calculateLayoutForDimensionCmLogic(roomLengthCm, tileHeightCm, groutWidthCm, 'Length');
 
     const cutPiecesMap: Map<string, CutTileInfo> = new Map();
-
     cutsByLength.tiles.forEach(rowTile => {
       cutsByWidth.tiles.forEach(colTile => {
         const isCutWidth = colTile.isCut;
@@ -296,8 +301,7 @@ const CuttingGuideScreen: React.FC<Props> = ({ navigation, route }) => {
                     (rowTile.type !== 'middle' ? (rowTile.type === 'first' ? 'first-cut' : 'last-cut') : 'middle-cut');
         }
         
-        const pieceKey = `${colTile.sizeCm.toFixed(1)}x${rowTile.sizeCm.toFixed(1)}-${orientation}`;
-
+        const pieceKey = `${colTile.sizeCm.toFixed(1)}x${rowTile.sizeCm.toFixed(1)}-${orientation}-${cutType}`;
         if (cutPiecesMap.has(pieceKey)) {
           cutPiecesMap.get(pieceKey)!.quantity++;
         } else {
@@ -317,7 +321,6 @@ const CuttingGuideScreen: React.FC<Props> = ({ navigation, route }) => {
     const cutPieces = Array.from(cutPiecesMap.values());
     const totalTilesNeeded = cutPieces.reduce((sum, piece) => sum + piece.quantity, 0);
     const fullTilesNeeded = cutPieces.filter(p => p.orientation === 'full').reduce((sum, p) => sum + p.quantity, 0);
-    
     const wasteFactorPercentage = projectData.tileConfig?.wasteFactor ?? 10; 
     const tilesWithWaste = Math.ceil(totalTilesNeeded * (1 + wasteFactorPercentage / 100));
 
@@ -357,7 +360,7 @@ const CuttingGuideScreen: React.FC<Props> = ({ navigation, route }) => {
         <Paragraph>
           Original Size: {item.originalWidth.toFixed(1)}cm x {item.originalHeight.toFixed(1)}cm
         </Paragraph>
-        <Paragraph>Orientation: {item.orientation}</Paragraph>
+        <Paragraph>Orientation: {item.orientation} {item.orientation !== 'full' ? '(Cut)':'(Full)'}</Paragraph> 
          <Paragraph>Type: {item.cutType}</Paragraph>
       </Card.Content>
     </Card>
@@ -365,14 +368,36 @@ const CuttingGuideScreen: React.FC<Props> = ({ navigation, route }) => {
 
   const renderDimensionInfo = (info: CuttingDimensionInfo | undefined, dimLabel: string) => {
     if (!info) return <Paragraph>Not calculated for {dimLabel}.</Paragraph>;
+    // const layoutType = info.adjustedLayout ? 'Adjusted (2 cuts)' : 'Standard (1 cut or full)';
+    // Infer layout type based on actual cuts for more robust display
+    let layoutDescription = 'Standard';
+    if (info.tiles.length > 1) {
+        const firstTile = info.tiles[0];
+        const lastTile = info.tiles[info.tiles.length - 1];
+        if (firstTile.isCut && lastTile.isCut && Math.abs(firstTile.sizeCm - lastTile.sizeCm) < 1e-1 && info.tiles.length > 1) {
+            layoutDescription = 'Adjusted (2 similar cuts)';
+        } else if (firstTile.isCut && lastTile.isCut && info.tiles.length > 1) {
+            layoutDescription = 'Adjusted (2 different cuts)';
+        } else if (firstTile.isCut || lastTile.isCut) {
+            layoutDescription = 'Standard (1 edge cut)';
+        } else {
+            layoutDescription = 'Standard (all full tiles in row/col)';
+        }
+    } else if (info.tiles.length === 1 && info.tiles[0].isCut) {
+        layoutDescription = 'Single Cut Tile';
+    } else if (info.tiles.length === 1 && !info.tiles[0].isCut) {
+        layoutDescription = 'Single Full Tile';
+    }
+
+
     return (
       <View style={styles.dimensionInfoContainer}>
         <Title style={styles.subHeader}>{dimLabel} Cuts</Title>
         <Paragraph>Room {info.dimensionName}: {info.roomDimCm.toFixed(1)} cm</Paragraph>
         <Paragraph>Tile {info.dimensionName}: {info.tileDimCm.toFixed(1)} cm</Paragraph>
         <Paragraph>Grout: {info.groutWidthCm.toFixed(1)} cm</Paragraph>
-        <Paragraph>Layout: {info.adjustedLayout ? 'Adjusted (2 cuts)' : 'Standard (1 cut or full)'}</Paragraph>
-        <List.Section title={`Tiles along ${info.dimensionName} (${info.tiles.length} total)`}>
+        <Paragraph>Layout: {layoutDescription}</Paragraph>
+        <List.Section title={`Tiles along ${info.dimensionName} (${info.actualNumTiles} total)`}>
           {info.tiles.map((tile, idx) => (
             <List.Item
               key={`${dimLabel}-tile-${idx}`}
@@ -429,19 +454,19 @@ const CuttingGuideScreen: React.FC<Props> = ({ navigation, route }) => {
         </Card>
 
         {config && roomDimensions && (
-          <View style={styles.visualizationContainer}>
+              <View style={styles.visualizationContainer}>
             <Text style={styles.subHeader}>Room Layout Visualization</Text>
-            <RoomLayoutVisualization
-              roomWidth={roomDimensions.width} 
-              roomLength={roomDimensions.length} 
-              config={config}
-              width={visualizationSize}
-              height={visualizationSize * (roomDimensions.length / roomDimensions.width > 0 ? roomDimensions.length / roomDimensions.width : 1) }
-              showCuttingLines={true}
-              showDimensions={true}
-            />
-          </View>
-        )}
+                <RoomLayoutVisualization
+                  roomWidth={roomDimensions.width}
+                  roomLength={roomDimensions.length}
+                  config={config}
+                  width={visualizationSize}
+                  height={visualizationSize * (roomDimensions.length / roomDimensions.width > 0 ? roomDimensions.length / roomDimensions.width : 1) }
+                  showCuttingLines={true}
+                  showDimensions={true}
+                />
+              </View>
+            )}
         
         {renderDimensionInfo(cuttingInfo.cutsByWidth, 'Widthwise')}
         <Divider style={styles.divider} />
@@ -466,7 +491,7 @@ const CuttingGuideScreen: React.FC<Props> = ({ navigation, route }) => {
             Share as PDF
           </PaperButton>
            <PaperButton 
-            icon="file-excel-box"
+            icon="file-excel-box" 
             mode="outlined" 
             onPress={handleExportCsv} 
             style={styles.button}

@@ -3,7 +3,7 @@
  * Screen for configuring tile settings.
  */
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView } from 'react-native';
+import { View, StyleSheet, ScrollView, Alert } from 'react-native';
 import { Button, Text, TextInput } from 'react-native-paper';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/types';
@@ -12,18 +12,29 @@ import PatternSelector from '../components/tile/PatternSelector';
 import ColorPicker from '../components/tile/ColorPicker';
 import TileSizeInput from '../components/tile/TileSizeInput';
 import GroutWidthInput from '../components/tile/GroutWidthInput';
+import { ProjectData } from '../types/project';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'TileConfig'>;
 
-const TileConfigScreen: React.FC<Props> = ({ navigation }) => {
-  const [config, setConfig] = useState<TileConfig>({
-    pattern: 'grid',
-    tileColor: '#FFFFFF',
-    groutColor: '#CCCCCC',
-    tileWidth: '',
-    tileHeight: '',
-    groutWidth: '3.0',
+const TileConfigScreen: React.FC<Props> = ({ navigation, route }) => {
+  const { projectData } = route.params; // Expect projectData
+  const [config, setConfig] = useState<TileConfig>(() => {
+    // Initialize with projectData.tileConfig if available, else default
+    return projectData && projectData.tileConfig ? 
+           { ...projectData.tileConfig } : 
+           {
+             pattern: 'grid',
+             tileColor: '#FFFFFF',
+             groutColor: '#CCCCCC',
+             tileWidth: projectData?.dimensions?.width?.toString() || '', // Corrected property access
+             tileHeight: projectData?.dimensions?.length?.toString() || '', // Corrected property access
+             groutWidth: '3.0',
+             wasteFactor: projectData?.tileConfig?.wasteFactor || 10, // Default waste factor if not in projectData
+           };
   });
+
+  // Store dimensions from projectData - assuming dimensions are immutable on this screen
+  const roomDimensions = projectData?.dimensions;
 
   const [errors, setErrors] = useState({
     tileSize: '',
@@ -57,7 +68,16 @@ const TileConfigScreen: React.FC<Props> = ({ navigation }) => {
 
   const handleNext = () => {
     if (validateConfig()) {
-      navigation.navigate('Preview', { config });
+      if (!roomDimensions) {
+        Alert.alert("Error", "Room dimensions are missing. Cannot proceed.");
+        return;
+      }
+      const updatedProjectData: ProjectData = {
+        ...projectData, // Spread existing projectData to keep other fields like id, name
+        tileConfig: config,
+        dimensions: roomDimensions, // Ensure dimensions are correctly passed
+      };
+      navigation.navigate('Preview', { projectData: updatedProjectData });
     }
   };
 

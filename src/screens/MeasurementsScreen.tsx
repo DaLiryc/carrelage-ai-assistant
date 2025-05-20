@@ -16,6 +16,7 @@ import TextInput from '../components/shared/TextInput';
 import Dropdown from '../components/shared/Dropdown';
 import Card from '../components/shared/Card';
 import { useLogger } from '../utils/Logger';
+import { ProjectData, RoomDimensions } from '../types/project';
 
 type MeasurementsScreenProps = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'Measurements'>;
@@ -120,20 +121,23 @@ const MeasurementsScreen: React.FC<MeasurementsScreenProps> = ({ navigation, rou
   // Handle continue to tile configuration
   const handleContinue = () => {
     if (validateInputs()) {
-      const measurements = {
-        projectName,
-        roomShape,
-        unit,
-        width: Number(width),
-        length: Number(length),
-        ...(roomShape === 'lshaped' && {
-          extension1Width: Number(extension1Width),
-          extension1Length: Number(extension1Length),
-        }),
+      const currentDimensions: RoomDimensions = {
+        width: parseFloat(width),
+        length: parseFloat(length),
+      };
+
+      const projectDataForNextScreen: ProjectData = {
+        id: `temp-${Date.now()}`,
+        name: projectName,
+        dimensions: currentDimensions,
+        tileConfig: undefined,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        userId: 'temp-user',
       };
       
-      logger.log(`Continuing to Tile Configuration with measurements: ${JSON.stringify(measurements)}`);
-      navigation.navigate('TileConfig');
+      logger.log(`Continuing to Tile Configuration with projectData: ${JSON.stringify(projectDataForNextScreen)}`);
+      navigation.navigate('TileConfig', { projectData: projectDataForNextScreen });
     }
   };
   
