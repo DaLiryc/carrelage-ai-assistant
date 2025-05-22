@@ -48,7 +48,7 @@ const MeasurementsScreen: React.FC<MeasurementsScreenProps> = ({ navigation, rou
   
   // State for room measurements
   const [roomShape, setRoomShape] = useState('rectangle');
-  const [unit, setUnit] = useState('cm');
+  const unit = 'm'; // Hardcoded to meters
   const [width, setWidth] = useState('');
   const [length, setLength] = useState('');
   const [widthError, setWidthError] = useState('');
@@ -59,6 +59,14 @@ const MeasurementsScreen: React.FC<MeasurementsScreenProps> = ({ navigation, rou
   const [extension1Length, setExtension1Length] = useState('');
   const [extension1WidthError, setExtension1WidthError] = useState('');
   const [extension1LengthError, setExtension1LengthError] = useState('');
+
+  // State for tile and grout measurements
+  const [tileWidth, setTileWidth] = useState('');
+  const [tileLength, setTileLength] = useState('');
+  const [groutSize, setGroutSize] = useState('');
+  const [tileWidthError, setTileWidthError] = useState('');
+  const [tileLengthError, setTileLengthError] = useState('');
+  const [groutSizeError, setGroutSizeError] = useState('');
 
   // Log component mounting
   useEffect(() => {
@@ -77,6 +85,9 @@ const MeasurementsScreen: React.FC<MeasurementsScreenProps> = ({ navigation, rou
     setLengthError('');
     setExtension1WidthError('');
     setExtension1LengthError('');
+    setTileWidthError('');
+    setTileLengthError('');
+    setGroutSizeError('');
     
     // Validate width
     if (!width.trim()) {
@@ -115,6 +126,33 @@ const MeasurementsScreen: React.FC<MeasurementsScreenProps> = ({ navigation, rou
       }
     }
     
+    // Validate tile width
+    if (!tileWidth.trim()) {
+      setTileWidthError('Tile width is required');
+      isValid = false;
+    } else if (isNaN(Number(tileWidth)) || Number(tileWidth) <= 0) {
+      setTileWidthError('Please enter a valid positive number');
+      isValid = false;
+    }
+
+    // Validate tile length
+    if (!tileLength.trim()) {
+      setTileLengthError('Tile length is required');
+      isValid = false;
+    } else if (isNaN(Number(tileLength)) || Number(tileLength) <= 0) {
+      setTileLengthError('Please enter a valid positive number');
+      isValid = false;
+    }
+
+    // Validate grout size
+    if (!groutSize.trim()) {
+      setGroutSizeError('Grout size is required');
+      isValid = false;
+    } else if (isNaN(Number(groutSize)) || Number(groutSize) < 0) { // Grout size can be 0
+      setGroutSizeError('Please enter a valid non-negative number');
+      isValid = false;
+    }
+    
     return isValid;
   };
 
@@ -130,14 +168,21 @@ const MeasurementsScreen: React.FC<MeasurementsScreenProps> = ({ navigation, rou
         id: `temp-${Date.now()}`,
         name: projectName,
         dimensions: currentDimensions,
-        tileConfig: undefined,
+        tileConfig: {
+          tileWidth: tileWidth,
+          tileHeight: tileLength,
+          groutWidth: groutSize,
+          pattern: 'grid',
+          tileColor: '#FFFFFF',
+          groutColor: '#CCCCCC',
+        },
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         userId: 'temp-user',
       };
       
-      logger.log(`Continuing to Tile Configuration with projectData: ${JSON.stringify(projectDataForNextScreen)}`);
-      navigation.navigate('TileConfig', { projectData: projectDataForNextScreen });
+      logger.log(`Continuing to Cutting Guide with projectData: ${JSON.stringify(projectDataForNextScreen)}`);
+      navigation.navigate('CuttingGuide', { projectData: projectDataForNextScreen });
     }
   };
   
@@ -179,20 +224,15 @@ const MeasurementsScreen: React.FC<MeasurementsScreenProps> = ({ navigation, rou
             onValueChange={setRoomShape}
           />
           
-          <Dropdown
-            label="Measurement Unit"
-            items={unitOptions}
-            selectedValue={unit}
-            onValueChange={setUnit}
-          />
+          <Text style={{ marginBottom: 10, color: '#666' }}>Measurement Unit: <Text style={{ fontWeight: 'bold' }}>Meters (m)</Text></Text>
           
           <View style={styles.inputRow}>
             <View style={styles.inputContainer}>
               <TextInput
-                label="Width"
+                label="Room Width (m)"
                 value={width}
                 onChangeText={setWidth}
-                placeholder="Enter width"
+                placeholder="Enter room width in meters"
                 error={widthError}
                 keyboardType="numeric"
               />
@@ -200,10 +240,10 @@ const MeasurementsScreen: React.FC<MeasurementsScreenProps> = ({ navigation, rou
             
             <View style={styles.inputContainer}>
               <TextInput
-                label="Length"
+                label="Room Length (m)"
                 value={length}
                 onChangeText={setLength}
-                placeholder="Enter length"
+                placeholder="Enter room length in meters"
                 error={lengthError}
                 keyboardType="numeric"
               />
@@ -239,6 +279,42 @@ const MeasurementsScreen: React.FC<MeasurementsScreenProps> = ({ navigation, rou
               </View>
             </View>
           )}
+        </Card>
+        
+        <Card style={styles.card}>
+          <Text style={styles.cardTitle}>Tile & Grout Details</Text>
+
+          <View style={styles.inputRow}>
+            <View style={styles.inputContainer}>
+              <TextInput
+                label="Tile Width (cm)"
+                value={tileWidth}
+                onChangeText={setTileWidth}
+                placeholder="Enter tile width in centimeters"
+                error={tileWidthError}
+                keyboardType="numeric"
+              />
+            </View>
+            <View style={styles.inputContainer}>
+              <TextInput
+                label="Tile Length (cm)"
+                value={tileLength}
+                onChangeText={setTileLength}
+                placeholder="Enter tile length in centimeters"
+                error={tileLengthError}
+                keyboardType="numeric"
+              />
+            </View>
+          </View>
+
+          <TextInput
+            label="Grout Size (cm)"
+            value={groutSize}
+            onChangeText={setGroutSize}
+            placeholder="Enter grout size in centimeters"
+            error={groutSizeError}
+            keyboardType="numeric"
+          />
         </Card>
         
         <View style={styles.buttonContainer}>

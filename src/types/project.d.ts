@@ -49,13 +49,6 @@ export interface EstimateSnapshot {
 }
 */
 
-export interface TileConfig {
-  tileWidth: string;
-  tileLength: string;
-  groutWidth: string;
-  pattern: string;
-}
-
 export interface Project {
   id: string;
   name: string;

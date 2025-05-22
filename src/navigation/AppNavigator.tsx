@@ -7,7 +7,6 @@ import LoginScreen from '../screens/auth/LoginScreen';
 import RegisterScreen from '../screens/auth/RegisterScreen';
 import HomeScreen from '../screens/HomeScreen';
 import MeasurementsScreen from '../screens/MeasurementsScreen';
-import TileConfigScreen from '../screens/TileConfigScreen';
 import PreviewScreen from '../screens/preview/PreviewScreen';
 import CuttingGuideScreen from '../screens/preview/CuttingGuideScreen';
 import MaterialEstimateScreen from '../screens/preview/MaterialEstimateScreen';
@@ -46,11 +45,6 @@ const AppNavigator: React.FC = () => {
         name="Measurements"
         component={MeasurementsScreen}
         options={{ title: 'Room Measurements' }}
-      />
-      <Stack.Screen
-        name="TileConfig"
-        component={TileConfigScreen}
-        options={{ title: 'Tile Configuration' }}
       />
       <Stack.Screen
         name="Preview"

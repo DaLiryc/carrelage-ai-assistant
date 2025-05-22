@@ -7,6 +7,7 @@ import { OnboardingProvider } from './contexts/OnboardingContext';
 import { ProjectProvider } from './contexts/ProjectContext';
 import HomeScreen from './screens/HomeScreen';
 import { app } from './services/firebase/webConfig';
+import type { FirebaseApp } from 'firebase/app';
 
 // Import the RootStackParamList from navigation types
 import { RootStackParamList } from './navigation/types';
@@ -63,14 +64,14 @@ const AppContent = () => {
               />
               <Stack.Screen 
                 name="Measurements" 
-                component={require('./screens/measurement/MeasurementScreen').default} 
+                component={require('./screens/MeasurementsScreen').default} 
                 options={{ title: 'Room Measurements' }}
               />
-              <Stack.Screen 
+              {/* <Stack.Screen 
                 name="TileConfig" 
                 component={require('./screens/TileConfigScreen').default} 
                 options={{ title: 'Tile Configuration' }}
-              />
+              /> */}
               <Stack.Screen 
                 name="Preview" 
                 component={require('./screens/preview/PreviewScreen').default} 
@@ -123,7 +124,7 @@ const App = () => {
   
   // Ensure Firebase is initialized
   useEffect(() => {
-    if (!app) {
+    if (!(app as FirebaseApp)) {
       console.error('Firebase app not initialized');
     }
   }, []);

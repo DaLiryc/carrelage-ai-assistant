@@ -13,7 +13,6 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { v4 as uuidv4 } from 'uuid';
 import { db, auth } from './config';
-import { MeasurementUnit } from '../../screens/measurement/MeasurementScreen';
 import ProjectRepository from '../../utils/ProjectService';
 
 // Interface for project data
@@ -331,4 +330,9 @@ export const deleteProject = async (projectId: string): Promise<boolean> => {
     console.error('Error deleting project:', error);
     return false;
   }
-}; 
+};
+
+export enum MeasurementUnit {
+  CM = 'cm',
+  INCHES = 'inches',
+} 
