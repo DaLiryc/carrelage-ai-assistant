@@ -1,5 +1,11 @@
 /**
- * Utility functions for local storage operations
+ * StorageUtils.ts
+ * Lower-level storage utilities for the Tile Cutting Guide app.
+ * All project CRUD operations should be routed through ProjectRepository (src/utils/ProjectService.ts).
+ * This file is for internal utilities and should not be used directly by screens or components.
+ *
+ * Versioning: Each ProjectData object includes a `version` field. When loading a project, its version is checked and migrated if needed.
+ * Migration logic is handled in getProject and getAllProjects. Increment the version constant on schema changes and update migration logic accordingly.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
@@ -25,30 +31,44 @@ export interface TileConfig {
   wallSpacing: number;
 }
 
+// Current schema version
+export const PROJECT_SCHEMA_VERSION = 1;
+
+// Custom error class for storage operations
+export class StorageError extends Error {
+  code: string;
+  
+  constructor(message: string, code: string) {
+    super(message);
+    this.name = 'StorageError';
+    this.code = code;
+  }
+}
+
 // Project data interface
 export interface ProjectData {
   id: string;
   name: string;
   createdAt: number;
   updatedAt: number;
-  roomType: 'rectangular' | 'irregular';
+  version: number;
+  roomType: 'rectangular' | 'l-shaped' | 'u-shaped' | 'custom';
   dimensions: {
     width: number;
     length: number;
-  } | {
-    points: Point[];
-    area: number;
-    perimeter: number;
   };
-  unit: 'feet' | 'meters';
-  images: string[]; // Array of image URIs
-  referenceObject?: {
-    realWorldLength: number;
-    pixelLength: number;
-    description: string;
+  unit: 'meters' | 'feet' | 'inches';
+  images: string[];
+  tileConfig: {
+    pattern: 'grid' | 'herringbone' | 'diagonal' | 'custom';
+    tileWidth: number;
+    tileHeight: number;
+    groutWidth: number;
+    tileColor: string;
+    groutColor: string;
+    unit: 'meters' | 'feet' | 'inches';
   };
-  tileConfig?: TileConfig;
-  layoutResults?: {
+  layoutResults: {
     totalTiles: number;
     wholeTiles: number;
     cutTiles: number;
@@ -121,46 +141,71 @@ export const deleteImage = async (imageUri: string): Promise<boolean> => {
   }
 };
 
+// Migration function
+function migrateProject(project: any): ProjectData {
+  let migrated = { ...project };
+  if (!('version' in migrated)) {
+    // Migration for legacy projects (version 0 to 1)
+    migrated.version = 1;
+    // Add any additional migration logic here
+  }
+  // Future migrations: if (migrated.version < X) { ... }
+  return migrated as ProjectData;
+}
+
 /**
  * Save a project to local storage
  * @param project Project data to save
  * @returns Promise resolving to the saved project
+ * @throws StorageError if validation fails or storage operation fails
  */
 export const saveProject = async (project: ProjectData): Promise<ProjectData> => {
   try {
-    // Get existing projects
+    // Validate project data
+    if (!project.id) {
+      throw new StorageError('Project ID is required', 'INVALID_PROJECT');
+    }
+    if (!project.name?.trim()) {
+      throw new StorageError('Project name is required', 'INVALID_PROJECT');
+    }
+
     const existingProjectsJson = await AsyncStorage.getItem(STORAGE_KEYS.PROJECTS);
     const existingProjects: ProjectData[] = existingProjectsJson 
-      ? JSON.parse(existingProjectsJson) 
+      ? JSON.parse(existingProjectsJson).map(migrateProject)
       : [];
-    
-    // Update the project's updatedAt timestamp
+
+    // Check for duplicate names
+    const duplicateName = existingProjects.find(
+      p => p.name.toLowerCase() === project.name.toLowerCase() && p.id !== project.id
+    );
+    if (duplicateName) {
+      throw new StorageError('A project with this name already exists', 'DUPLICATE_NAME');
+    }
+
     const updatedProject = {
       ...project,
       updatedAt: new Date().getTime(),
+      version: PROJECT_SCHEMA_VERSION,
     };
-    
-    // Find if the project already exists
+
     const projectIndex = existingProjects.findIndex(p => p.id === project.id);
-    
     if (projectIndex >= 0) {
-      // Update existing project
       existingProjects[projectIndex] = updatedProject;
     } else {
-      // Add new project
       existingProjects.push(updatedProject);
     }
-    
-    // Save updated projects list
+
     await AsyncStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(existingProjects));
-    
-    // Set as current project
     await AsyncStorage.setItem(STORAGE_KEYS.CURRENT_PROJECT, project.id);
-    
     return updatedProject;
   } catch (error) {
-    console.error('Error saving project:', error);
-    throw error;
+    if (error instanceof StorageError) {
+      throw error;
+    }
+    throw new StorageError(
+      'Failed to save project: ' + (error instanceof Error ? error.message : String(error)),
+      'SAVE_FAILED'
+    );
   }
 };
 
@@ -168,17 +213,33 @@ export const saveProject = async (project: ProjectData): Promise<ProjectData> =>
  * Get a project by ID
  * @param projectId ID of the project to retrieve
  * @returns Promise resolving to the project data or null if not found
+ * @throws StorageError if storage operation fails
  */
 export const getProject = async (projectId: string): Promise<ProjectData | null> => {
   try {
+    if (!projectId) {
+      throw new StorageError('Project ID is required', 'INVALID_ID');
+    }
+
     const projectsJson = await AsyncStorage.getItem(STORAGE_KEYS.PROJECTS);
     if (!projectsJson) return null;
-    
-    const projects: ProjectData[] = JSON.parse(projectsJson);
-    return projects.find(p => p.id === projectId) || null;
+
+    const projects: ProjectData[] = JSON.parse(projectsJson).map(migrateProject);
+    const project = projects.find(p => p.id === projectId);
+
+    if (!project) {
+      return null;
+    }
+
+    return project;
   } catch (error) {
-    console.error('Error getting project:', error);
-    return null;
+    if (error instanceof StorageError) {
+      throw error;
+    }
+    throw new StorageError(
+      'Failed to get project: ' + (error instanceof Error ? error.message : String(error)),
+      'GET_FAILED'
+    );
   }
 };
 
@@ -189,7 +250,7 @@ export const getProject = async (projectId: string): Promise<ProjectData | null>
 export const getAllProjects = async (): Promise<ProjectData[]> => {
   try {
     const projectsJson = await AsyncStorage.getItem(STORAGE_KEYS.PROJECTS);
-    return projectsJson ? JSON.parse(projectsJson) : [];
+    return projectsJson ? JSON.parse(projectsJson).map(migrateProject) : [];
   } catch (error) {
     console.error('Error getting all projects:', error);
     return [];

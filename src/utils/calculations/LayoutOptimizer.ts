@@ -140,12 +140,14 @@ function calculateRectangularLayout(
   options: OptimizationOptions
 ): LayoutResult {
   // Calculate effective dimensions including grout
+  // Only add grout width once between tiles
   const effectiveTileWidth = tileWidth + groutWidth;
   const effectiveTileLength = tileLength + groutWidth;
 
   // Calculate number of tiles needed in each direction
-  let tilesAcrossWidth = Math.ceil(roomWidth / effectiveTileWidth);
-  let tilesAcrossLength = Math.ceil(roomLength / effectiveTileLength);
+  // We need to account for the grout at the edges
+  let tilesAcrossWidth = Math.ceil((roomWidth - groutWidth) / effectiveTileWidth);
+  let tilesAcrossLength = Math.ceil((roomLength - groutWidth) / effectiveTileLength);
 
   // Adjust starting position if needed
   let startOffsetX = 0;
@@ -153,8 +155,9 @@ function calculateRectangularLayout(
 
   if (options.startPosition === 'center') {
     // Calculate the total width/length of all tiles
-    const totalTileWidth = tilesAcrossWidth * effectiveTileWidth - groutWidth;
-    const totalTileLength = tilesAcrossLength * effectiveTileLength - groutWidth;
+    // For the last tile, we don't need to add grout width
+    const totalTileWidth = (tilesAcrossWidth - 1) * effectiveTileWidth + tileWidth + groutWidth;
+    const totalTileLength = (tilesAcrossLength - 1) * effectiveTileLength + tileLength + groutWidth;
     
     // Calculate the offset to center the tiles
     startOffsetX = (roomWidth - totalTileWidth) / 2;
@@ -169,52 +172,29 @@ function calculateRectangularLayout(
   for (let row = 0; row < tilesAcrossLength; row++) {
     for (let col = 0; col < tilesAcrossWidth; col++) {
       // Calculate position based on pattern
-      let x = startOffsetX + col * effectiveTileWidth;
-      let y = startOffsetY + row * effectiveTileLength;
-      
-      // Adjust for brick pattern
-      if (pattern === 'brick' && row % 2 === 1) {
-        const offset = effectiveTileWidth * (options.offsetPercentage || 50) / 100;
-        x += offset;
-      }
+      const x = startOffsetX + col * effectiveTileWidth;
+      const y = startOffsetY + row * effectiveTileLength;
 
-      // Check if this tile needs to be cut
-      const rightEdge = x + tileWidth;
-      const bottomEdge = y + tileLength;
-      const isCut = rightEdge > roomWidth || bottomEdge > roomLength || x < 0 || y < 0;
-      
-      // Calculate cut percentage and edges if needed
-      let cutPercentage = 0;
-      let cutEdges: string[] = [];
-      
+      // Determine if this tile needs to be cut
+      const isCut = x + tileWidth > roomWidth || y + tileLength > roomLength;
       if (isCut) {
-        const widthOverhang = Math.max(0, rightEdge - roomWidth);
-        const lengthOverhang = Math.max(0, bottomEdge - roomLength);
-        const leftOverhang = Math.max(0, -x);
-        const topOverhang = Math.max(0, -y);
-        
-        // Determine which edges need to be cut
-        if (leftOverhang > 0) cutEdges.push('left');
-        if (topOverhang > 0) cutEdges.push('top');
-        if (widthOverhang > 0) cutEdges.push('right');
-        if (lengthOverhang > 0) cutEdges.push('bottom');
-        
-        // Calculate visible dimensions
-        const visibleWidth = Math.min(tileWidth - leftOverhang - widthOverhang, tileWidth);
-        const visibleLength = Math.min(tileLength - topOverhang - lengthOverhang, tileLength);
-        
-        const originalArea = tileWidth * tileLength;
-        const visibleArea = visibleWidth * visibleLength;
-        
-        cutPercentage = ((originalArea - visibleArea) / originalArea) * 100;
         cutTiles++;
       } else {
         wholeTiles++;
       }
 
-      // Skip tiles that are completely outside the room
-      if (x >= roomWidth || y >= roomLength || x + tileWidth <= 0 || y + tileLength <= 0) {
-        continue;
+      // Calculate cut percentage if needed
+      let cutPercentage: number | undefined = undefined;
+      let cutEdges: string[] | undefined = undefined;
+      if (isCut) {
+        const widthCut = Math.max(0, x + tileWidth - roomWidth);
+        const lengthCut = Math.max(0, y + tileLength - roomLength);
+        cutPercentage = ((widthCut * tileLength + lengthCut * tileWidth - widthCut * lengthCut) / (tileWidth * tileLength)) * 100;
+        
+        // Determine which edges need to be cut
+        cutEdges = [];
+        if (widthCut > 0) cutEdges.push('right');
+        if (lengthCut > 0) cutEdges.push('bottom');
       }
 
       // Add tile to the layout
@@ -225,8 +205,8 @@ function calculateRectangularLayout(
         width: Math.min(tileWidth, roomWidth - Math.max(0, x)),
         height: Math.min(tileLength, roomLength - Math.max(0, y)),
         isCut,
-        cutPercentage: isCut ? cutPercentage : undefined,
-        cutEdges: isCut ? cutEdges : undefined
+        cutPercentage,
+        cutEdges
       });
     }
   }

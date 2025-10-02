@@ -1,184 +1,164 @@
+/**
+ * Button.tsx
+ * Reusable button component with different variants and styles.
+ */
 import React from 'react';
-import type { ReactNode } from 'react';
-import { 
-  TouchableOpacity, 
-  Text, 
-  StyleSheet, 
+import {
+  TouchableOpacity,
+  Text,
+  StyleSheet,
   ActivityIndicator,
+  View,
+  ViewStyle as RNViewStyle,
+  TextStyle as RNTextStyle,
 } from 'react-native';
-import type {
-  TouchableOpacityProps,
-  ViewStyle,
-  TextStyle,
-  StyleProp,
-} from 'react-native';
-import { useTheme } from 'react-native-paper';
-import type { MD3Theme } from 'react-native-paper';
+import theme from '../../utils/theme';
+import { Ionicons } from '@expo/vector-icons';
+
+type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'text';
 
 interface ButtonProps extends TouchableOpacityProps {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'outline' | 'danger';
-  size?: 'small' | 'medium' | 'large';
+  variant?: ButtonVariant;
   disabled?: boolean;
   loading?: boolean;
-  style?: StyleProp<ViewStyle>;
-  textStyle?: StyleProp<TextStyle>;
   testID?: string;
+  style?: RNViewStyle;
+  textStyle?: RNTextStyle;
+  icon?: keyof typeof Ionicons.glyphMap;
 }
 
-interface CustomTheme extends MD3Theme {
-  themeColors: {
-    white: string;
-    background: string;
-    error: string;
-    success: string;
-    warning: string;
-    info: string;
-  };
-  spacing: {
-    xs: number;
-    sm: number;
-    md: number;
-    lg: number;
-    xl: number;
-  };
-  roundness: number;
-}
-
-/**
- * A reusable button component that follows the app's theme
- */
-const Button = ({
+const Button: React.FC<ButtonProps> = ({
   title,
   onPress,
   variant = 'primary',
-  size = 'medium',
   disabled = false,
   loading = false,
+  testID,
   style,
   textStyle,
-  testID,
-  ...props
-}: ButtonProps): ReactNode => {
-  const theme = useTheme() as CustomTheme;
-
-  // Define the styles
-  const styles = StyleSheet.create({
-    button: {
-      borderRadius: theme.roundness,
-      justifyContent: 'center',
-      alignItems: 'center',
-      flexDirection: 'row',
-    },
-    buttonPrimary: {
-      backgroundColor: theme.colors.primary,
-    },
-    buttonSecondary: {
-      backgroundColor: theme.themeColors.info,
-    },
-    buttonOutline: {
-      backgroundColor: 'transparent',
-      borderWidth: 1,
-      borderColor: theme.colors.primary,
-    },
-    buttonDanger: {
-      backgroundColor: theme.themeColors.error,
-    },
-    buttonDisabled: {
-      opacity: 0.5,
-    },
-    buttonSmall: {
-      paddingVertical: theme.spacing.xs,
-      paddingHorizontal: theme.spacing.md,
-    },
-    buttonMedium: {
-      paddingVertical: theme.spacing.sm,
-      paddingHorizontal: theme.spacing.lg,
-    },
-    buttonLarge: {
-      paddingVertical: theme.spacing.md,
-      paddingHorizontal: theme.spacing.xl,
-    },
-    text: {
-      fontWeight: 'bold',
-      fontSize: 16,
-    },
-    textDefault: {
-      color: theme.themeColors.white,
-    },
-    textOutline: {
-      color: theme.colors.primary,
-    },
-  });
-
-  // Define the base styles based on variant
-  const getButtonStyle = () => {
+  icon,
+}) => {
+  const getVariantStyles = () => {
     switch (variant) {
-      case 'secondary':
-        return styles.buttonSecondary;
-      case 'outline':
-        return styles.buttonOutline;
-      case 'danger':
-        return styles.buttonDanger;
       case 'primary':
+        return {
+          container: styles.primaryContainer,
+          text: styles.primaryText,
+        };
+      case 'secondary':
+        return {
+          container: styles.secondaryContainer,
+          text: styles.secondaryText,
+        };
+      case 'outline':
+        return {
+          container: styles.outlineContainer,
+          text: styles.outlineText,
+        };
+      case 'text':
+        return {
+          container: styles.textContainer,
+          text: styles.textText,
+        };
       default:
-        return styles.buttonPrimary;
+        return {
+          container: styles.primaryContainer,
+          text: styles.primaryText,
+        };
     }
   };
 
-  // Define the size styles
-  const getSizeStyle = () => {
-    switch (size) {
-      case 'small':
-        return styles.buttonSmall;
-      case 'large':
-        return styles.buttonLarge;
-      case 'medium':
-      default:
-        return styles.buttonMedium;
-    }
-  };
-
-  // Define the text styles based on variant
-  const getTextStyle = () => {
-    switch (variant) {
-      case 'outline':
-        return styles.textOutline;
-      case 'secondary':
-      case 'primary':
-      case 'danger':
-      default:
-        return styles.textDefault;
-    }
-  };
+  const variantStyles = getVariantStyles();
 
   return (
     <TouchableOpacity
-      {...props}
+      testID={testID}
       style={[
-        styles.button,
-        getButtonStyle(),
-        getSizeStyle(),
-        disabled && styles.buttonDisabled,
+        styles.container,
+        variantStyles.container,
+        disabled && styles.disabled,
         style,
       ]}
       onPress={onPress}
       disabled={disabled || loading}
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      accessibilityState={{ disabled: disabled || loading }}
+      activeOpacity={0.8}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={variant === 'outline' ? theme.colors.primary : 'white'} />
+        <ActivityIndicator size="small" color={variantStyles.text.color} />
       ) : (
-        <Text style={[styles.text, getTextStyle(), textStyle]}>
-          {title}
-        </Text>
+        <View style={styles.contentContainer}>
+          {icon && (
+            <Ionicons
+              name={icon}
+              size={20}
+              color={variantStyles.text.color}
+              style={styles.icon}
+            />
+          )}
+          <Text style={[variantStyles.text, textStyle]}>{title}</Text>
+        </View>
       )}
     </TouchableOpacity>
   );
 };
 
-export default Button; 
+const styles = StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 12,
+    borderRadius: 8,
+    minWidth: 120,
+  },
+  primaryContainer: {
+    backgroundColor: theme.colors.primary,
+  },
+  secondaryContainer: {
+    backgroundColor: theme.colors.secondary,
+  },
+  outlineContainer: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
+  },
+  textContainer: {
+    backgroundColor: 'transparent',
+    padding: 8,
+  },
+  primaryText: {
+    color: theme.colors.white,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  secondaryText: {
+    color: theme.colors.white,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  outlineText: {
+    color: theme.colors.primary,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  textText: {
+    color: theme.colors.primary,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  disabled: {
+    opacity: 0.5,
+  },
+  contentContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  icon: {
+    marginRight: 8,
+  },
+});
+
+export default Button;

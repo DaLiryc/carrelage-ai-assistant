@@ -38,6 +38,15 @@ export const useLogger = (componentName: string) => {
     },
     
     /**
+     * Log an info message (alias for log)
+     */
+    info: (message: string, ...args: any[]) => {
+      if (currentLogLevel <= LogLevel.INFO) {
+        console.log(`[${componentName}] ${message}`, ...args);
+      }
+    },
+    
+    /**
      * Log a warning message
      */
     warn: (message: string, ...args: any[]) => {

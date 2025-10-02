@@ -1,6 +1,7 @@
 const path = require('path');
 const webpack = require('webpack');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
+const Dotenv = require('dotenv-webpack');
 
 module.exports = (env = {}) => {
   // Determine if we're in debug mode
@@ -35,6 +36,10 @@ module.exports = (env = {}) => {
           enforce: 'pre',
           use: ['source-map-loader'],
           include: /node_modules\/@react-navigation/,
+          // Add this to handle source-map-loader errors
+          resolve: {
+            fullySpecified: false
+          }
         },
         {
           test: /\.(png|jpe?g|gif|svg)$/i,
@@ -80,6 +85,11 @@ module.exports = (env = {}) => {
       },
     },
     plugins: [
+      new Dotenv({
+        systemvars: true, // Load all system environment variables as well
+        safe: false, // Don't require a .env.example file
+        silent: true, // Don't show any warnings
+      }),
       new webpack.DefinePlugin({
         __DEV__: process.env.NODE_ENV !== 'production',
         Platform: JSON.stringify({ OS: 'web' }),
@@ -110,4 +120,4 @@ module.exports = (env = {}) => {
       },
     },
   };
-}; 
+};

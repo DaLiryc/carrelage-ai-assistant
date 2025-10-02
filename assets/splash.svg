@@ -1,0 +1,12 @@
+<svg width="1242" height="2436" viewBox="0 0 1242 2436" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1242" height="2436" fill="#4A6DA7"/>
+  <rect x="371" y="968" width="250" height="250" fill="white"/>
+  <rect x="621" y="968" width="250" height="250" fill="#D1D5DB"/>
+  <rect x="371" y="1218" width="250" height="250" fill="#D1D5DB"/>
+  <rect x="621" y="1218" width="250" height="250" fill="white"/>
+  <path d="M621 868L746 993H496L621 868Z" fill="#F59E0B"/>
+  <path d="M621 1568L746 1443H496L621 1568Z" fill="#F59E0B"/>
+  <path d="M271 1218L396 1343V1093L271 1218Z" fill="#F59E0B"/>
+  <path d="M971 1218L846 1343V1093L971 1218Z" fill="#F59E0B"/>
+  <text x="621" y="1800" font-family="Arial" font-size="72" text-anchor="middle" fill="white">Carrelage AI Assistant</text>
+</svg>

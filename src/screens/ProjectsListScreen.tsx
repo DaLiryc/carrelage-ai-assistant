@@ -4,43 +4,73 @@ import {
   Text, 
   StyleSheet, 
   TouchableOpacity, 
-  FlatList, 
-  TextInput,
+  FlatList as RNFlatList, 
+  TextInput as RNTextInput,
   ActivityIndicator,
-  Alert
+  Alert,
+  Platform
 } from 'react-native';
 import { StackNavigationProp } from '@react-navigation/stack';
+import { RouteProp } from '@react-navigation/native';
 import { getAllProjects, ProjectData, isRectangularDimensions } from '../utils/storage/StorageUtils';
+import { useLogger } from '../utils/Logger';
+import { Ionicons } from '@expo/vector-icons';
+import Modal from '../components/shared/Modal';
+import TextInput from '../components/shared/TextInput';
+import Button from '../components/shared/Button';
+import { MaterialIcons } from '@expo/vector-icons';
+import Snackbar from '../components/shared/Snackbar';
 
 type RootStackParamList = {
   Home: undefined;
   ProjectDetail: { projectId: string };
-  ProjectsList: undefined;
+  ProjectsList: { purpose?: 'export' };
+  Export: { projectId: string };
 };
 
 type ProjectsListScreenProps = {
   navigation: StackNavigationProp<RootStackParamList, 'ProjectsList'>;
+  route: RouteProp<RootStackParamList, 'ProjectsList'>;
 };
 
-const ProjectsListScreen: React.FC<ProjectsListScreenProps> = ({ navigation }) => {
+const ProjectsListScreen: React.FC<ProjectsListScreenProps> = ({ navigation, route }) => {
+  const logger = useLogger('ProjectsListScreen');
   const [projects, setProjects] = useState<ProjectData[]>([]);
   const [filteredProjects, setFilteredProjects] = useState<ProjectData[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'name' | 'date' | 'area'>('date');
   const [filterType, setFilterType] = useState<'all' | 'rectangular' | 'irregular'>('all');
+  const [renameModalVisible, setRenameModalVisible] = useState(false);
+  const [projectToRename, setProjectToRename] = useState<ProjectData | null>(null);
+  const [renameValue, setRenameValue] = useState('');
+  const [renameError, setRenameError] = useState('');
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [actionsMenuVisible, setActionsMenuVisible] = useState<string | null>(null);
+  const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
+  const [projectToDelete, setProjectToDelete] = useState<ProjectData | null>(null);
+  const [snackbar, setSnackbar] = useState<{ visible: boolean; message: string; type: 'success' | 'error' }>({ visible: false, message: '', type: 'success' });
+  
+  // Check if we're in export mode
+  const isExportMode = route.params?.purpose === 'export';
   
   useEffect(() => {
+    // Log screen mount with purpose
+    logger.log(`Projects List Screen mounted${isExportMode ? ' for export' : ''}`);
+    
     // Load projects when the screen is focused
-    const unsubscribe = navigation.addListener('focus', () => {
+    const unsubscribeFocus = navigation.addListener('focus', () => {
       loadProjects();
     });
     
     // Initial load
     loadProjects();
     
-    return unsubscribe;
-  }, [navigation]);
+    return () => {
+      unsubscribeFocus();
+      logger.log('Projects List Screen unmounted');
+    };
+  }, [navigation, isExportMode]);
   
   useEffect(() => {
     // Apply filters and sorting whenever projects, search query, sort, or filter changes
@@ -106,6 +136,63 @@ const ProjectsListScreen: React.FC<ProjectsListScreenProps> = ({ navigation }) =
     return date.toLocaleDateString();
   };
   
+  const handleActionsMenuOpen = (projectId: string) => setActionsMenuVisible(projectId);
+  const handleActionsMenuClose = () => setActionsMenuVisible(null);
+
+  const handleDeletePress = (project: ProjectData) => {
+    setProjectToDelete(project);
+    setDeleteConfirmVisible(true);
+    handleActionsMenuClose();
+  };
+
+  const handleDeleteProject = async () => {
+    if (!projectToDelete) return;
+    try {
+      await require('../utils/ProjectService').default.deleteProject(projectToDelete.id);
+      setDeleteConfirmVisible(false);
+      setProjectToDelete(null);
+      loadProjects();
+      setSnackbar({ visible: true, message: 'Project deleted successfully', type: 'success' });
+    } catch (error: any) {
+      setSnackbar({ visible: true, message: 'Failed to delete project. Please try again.', type: 'error' });
+    }
+  };
+
+  const handleRenamePress = (project: ProjectData) => {
+    setProjectToRename(project);
+    setRenameValue(project.name);
+    setRenameError('');
+    setRenameModalVisible(true);
+    handleActionsMenuClose();
+  };
+  
+  const handleRenameProject = async () => {
+    if (!renameValue.trim()) {
+      setRenameError('Project name is required');
+      return;
+    }
+    if (projects.some(p => p.name.trim().toLowerCase() === renameValue.trim().toLowerCase() && p.id !== projectToRename?.id)) {
+      setRenameError('A project with this name already exists');
+      return;
+    }
+    setIsRenaming(true);
+    try {
+      const updatedProject = { ...projectToRename, name: renameValue.trim(), updatedAt: Date.now() } as ProjectData;
+      await require('../utils/ProjectService').default.updateProject(updatedProject);
+      setRenameModalVisible(false);
+      setProjectToRename(null);
+      setRenameValue('');
+      setRenameError('');
+      loadProjects();
+      setSnackbar({ visible: true, message: 'Project renamed successfully', type: 'success' });
+    } catch (error: any) {
+      setRenameError('Failed to rename project. Please try again.');
+      setSnackbar({ visible: true, message: 'Failed to rename project. Please try again.', type: 'error' });
+    } finally {
+      setIsRenaming(false);
+    }
+  };
+  
   const renderProjectItem = ({ item }: { item: ProjectData }) => {
     // Get area text based on room type
     let areaText = '';
@@ -128,16 +215,44 @@ const ProjectsListScreen: React.FC<ProjectsListScreenProps> = ({ navigation }) =
       statusColor = '#FF9800'; // Orange for configured
     }
     
+    const handleProjectPress = () => {
+      if (isExportMode) {
+        logger.log(`Selected project for export: ${item.id}`);
+        navigation.navigate('Export', { projectId: item.id });
+      } else {
+        logger.log(`Selected project for viewing: ${item.id}`);
+        navigation.navigate('ProjectDetail', { projectId: item.id });
+      }
+    };
+    
     return (
       <TouchableOpacity 
         style={styles.projectCard}
-        onPress={() => navigation.navigate('ProjectDetail', { projectId: item.id })}
+        onPress={handleProjectPress}
       >
         <View style={styles.projectHeader}>
           <Text style={styles.projectTitle}>{item.name}</Text>
           <View style={[styles.statusBadge, { backgroundColor: statusColor }]}>
             <Text style={styles.statusText}>{status}</Text>
           </View>
+          <TouchableOpacity style={styles.actionsButton} onPress={() => handleActionsMenuOpen(item.id)}>
+            <MaterialIcons name="more-vert" size={22} color="#2196F3" />
+          </TouchableOpacity>
+          {actionsMenuVisible === item.id && (
+            <View style={styles.actionsMenu}>
+              <TouchableOpacity style={styles.actionsMenuItem} onPress={() => handleRenamePress(item)}>
+                <MaterialIcons name="edit" size={18} color="#333" />
+                <Text style={styles.actionsMenuText}>Rename</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.actionsMenuItem} onPress={() => handleDeletePress(item)}>
+                <MaterialIcons name="delete" size={18} color="#d32f2f" />
+                <Text style={[styles.actionsMenuText, { color: '#d32f2f' }]}>Delete</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.actionsMenuItem} onPress={handleActionsMenuClose}>
+                <Text style={styles.actionsMenuText}>Cancel</Text>
+              </TouchableOpacity>
+            </View>
+          )}
         </View>
         
         <Text style={styles.projectDetail}>
@@ -149,6 +264,13 @@ const ProjectsListScreen: React.FC<ProjectsListScreenProps> = ({ navigation }) =
         <Text style={styles.projectDate}>
           Last updated: {formatDate(item.updatedAt)}
         </Text>
+        
+        {isExportMode && (
+          <View style={styles.exportIndicator}>
+            <Ionicons name="share-outline" size={18} color="#2196F3" />
+            <Text style={styles.exportText}>Tap to export</Text>
+          </View>
+        )}
       </TouchableOpacity>
     );
   };
@@ -187,8 +309,21 @@ const ProjectsListScreen: React.FC<ProjectsListScreenProps> = ({ navigation }) =
   
   return (
     <View style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity 
+          style={styles.backButton}
+          onPress={() => navigation.goBack()}
+        >
+          <Ionicons name="arrow-back" size={24} color="#2196F3" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>
+          {isExportMode ? 'Select Project to Export' : 'Your Projects'}
+        </Text>
+        <View style={styles.headerRight} />
+      </View>
+      
       <View style={styles.searchContainer}>
-        <TextInput
+        <RNTextInput
           style={styles.searchInput}
           placeholder="Search projects..."
           value={searchQuery}
@@ -282,12 +417,46 @@ const ProjectsListScreen: React.FC<ProjectsListScreenProps> = ({ navigation }) =
         </View>
       </View>
       
-      <FlatList
+      <RNFlatList
         data={filteredProjects}
         renderItem={renderProjectItem}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContainer}
+        keyExtractor={(item: ProjectData) => item.id}
+        contentContainerStyle={styles.listContent}
         ListEmptyComponent={renderEmptyList}
+      />
+      
+      <Modal visible={renameModalVisible} onDismiss={() => setRenameModalVisible(false)}>
+        <View style={{ padding: 20 }}>
+          <Text style={{ fontSize: 18, fontWeight: 'bold', marginBottom: 12 }}>Rename Project</Text>
+          <TextInput
+            label="New Project Name"
+            value={renameValue}
+            onChangeText={setRenameValue}
+            placeholder="Enter new project name"
+            error={renameError}
+            autoFocus
+          />
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 20 }}>
+            <Button title="Cancel" onPress={() => setRenameModalVisible(false)} style={{ marginRight: 10 }} />
+            <Button title={isRenaming ? 'Renaming...' : 'Rename'} onPress={handleRenameProject} disabled={isRenaming} />
+          </View>
+        </View>
+      </Modal>
+      <Modal visible={deleteConfirmVisible} onDismiss={() => setDeleteConfirmVisible(false)}>
+        <View style={{ padding: 20 }}>
+          <Text style={{ fontSize: 18, fontWeight: 'bold', marginBottom: 12 }}>Delete Project</Text>
+          <Text>Are you sure you want to delete this project? This action cannot be undone.</Text>
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', marginTop: 20 }}>
+            <Button title="Cancel" onPress={() => setDeleteConfirmVisible(false)} style={{ marginRight: 10 }} />
+            <Button title="Delete" onPress={handleDeleteProject} style={{ backgroundColor: '#d32f2f' }} />
+          </View>
+        </View>
+      </Modal>
+      <Snackbar
+        visible={snackbar.visible}
+        message={snackbar.message}
+        type={snackbar.type}
+        onDismiss={() => setSnackbar({ ...snackbar, visible: false })}
       />
     </View>
   );
@@ -297,6 +466,26 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#f5f5f5',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+  },
+  backButton: {
+    padding: 8,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  headerRight: {
+    width: 40, // Same width as back button for alignment
   },
   searchContainer: {
     padding: 16,
@@ -345,7 +534,7 @@ const styles = StyleSheet.create({
   filterButtonTextActive: {
     color: 'white',
   },
-  listContainer: {
+  listContent: {
     padding: 16,
     paddingBottom: 32,
   },
@@ -418,6 +607,44 @@ const styles = StyleSheet.create({
   createButtonText: {
     color: 'white',
     fontWeight: 'bold',
+  },
+  exportIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  exportText: {
+    marginLeft: 4,
+    fontSize: 14,
+    color: '#2196F3',
+  },
+  actionsButton: {
+    marginLeft: 8,
+    padding: 4,
+  },
+  actionsMenu: {
+    position: 'absolute',
+    top: 32,
+    right: 0,
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    elevation: 4,
+    zIndex: 10,
+    minWidth: 120,
+  },
+  actionsMenuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+  },
+  actionsMenuText: {
+    fontSize: 16,
+    marginLeft: 8,
   },
 });
 

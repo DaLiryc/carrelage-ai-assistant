@@ -11,21 +11,18 @@ import {
 } from 'react-native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RouteProp } from '@react-navigation/native';
+import { RootStackParamList } from '../navigation/types';
 import { 
   getProject, 
   deleteProject, 
   ProjectData, 
   isRectangularDimensions,
-  isIrregularDimensions
+  isIrregularDimensions,
+  StorageError
 } from '../utils/storage/StorageUtils';
-
-type RootStackParamList = {
-  Home: undefined;
-  ProjectDetail: { projectId: string };
-  Measurement: undefined;
-  TileConfig: { projectId: string };
-  Preview: { projectId: string };
-};
+import { useLogger } from '../utils/Logger';
+import Button from '../components/shared/Button';
+import Snackbar from '../components/shared/Snackbar';
 
 type ProjectDetailScreenProps = {
   navigation: StackNavigationProp<RootStackParamList, 'ProjectDetail'>;
@@ -33,8 +30,15 @@ type ProjectDetailScreenProps = {
 };
 
 const ProjectDetailScreen: React.FC<ProjectDetailScreenProps> = ({ navigation, route }) => {
+  const logger = useLogger('ProjectDetailScreen');
   const [project, setProject] = useState<ProjectData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [snackbar, setSnackbar] = useState<{ visible: boolean; message: string; type: 'success' | 'error' }>({
+    visible: false,
+    message: '',
+    type: 'success'
+  });
   
   useEffect(() => {
     loadProject();
@@ -43,17 +47,24 @@ const ProjectDetailScreen: React.FC<ProjectDetailScreenProps> = ({ navigation, r
   const loadProject = async () => {
     try {
       setLoading(true);
+      setError(null);
       const projectId = route.params.projectId;
       const loadedProject = await getProject(projectId);
       
       if (loadedProject) {
         setProject(loadedProject);
+        logger.log('Project loaded successfully', { projectId });
       } else {
-        Alert.alert('Error', 'Project not found');
+        setError('Project not found');
+        logger.error('Project not found', { projectId });
         navigation.goBack();
       }
     } catch (error) {
-      Alert.alert('Error', 'Failed to load project: ' + (error instanceof Error ? error.message : String(error)));
+      const errorMessage = error instanceof StorageError 
+        ? error.message 
+        : 'Failed to load project. Please try again.';
+      setError(errorMessage);
+      logger.error('Failed to load project', { error, projectId: route.params.projectId });
     } finally {
       setLoading(false);
     }
@@ -74,12 +85,29 @@ const ProjectDetailScreen: React.FC<ProjectDetailScreenProps> = ({ navigation, r
             try {
               const success = await deleteProject(project.id);
               if (success) {
+                setSnackbar({
+                  visible: true,
+                  message: 'Project deleted successfully',
+                  type: 'success'
+                });
                 navigation.navigate('Home');
               } else {
-                Alert.alert('Error', 'Failed to delete project');
+                setSnackbar({
+                  visible: true,
+                  message: 'Failed to delete project',
+                  type: 'error'
+                });
               }
             } catch (error) {
-              Alert.alert('Error', 'Failed to delete project: ' + (error instanceof Error ? error.message : String(error)));
+              const errorMessage = error instanceof StorageError
+                ? error.message
+                : 'Failed to delete project. Please try again.';
+              setSnackbar({
+                visible: true,
+                message: errorMessage,
+                type: 'error'
+              });
+              logger.error('Failed to delete project', { error, projectId: project.id });
             }
           }
         }
@@ -113,7 +141,7 @@ const ProjectDetailScreen: React.FC<ProjectDetailScreenProps> = ({ navigation, r
           
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Area:</Text>
-            <Text style={styles.detailValue}>{area.toFixed(2)} sq {project.unit}</Text>
+            <Text style={styles.detailValue}>{(area as number).toFixed(2)} sq {project.unit}</Text>
           </View>
         </>
       );
@@ -129,12 +157,12 @@ const ProjectDetailScreen: React.FC<ProjectDetailScreenProps> = ({ navigation, r
           
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Area:</Text>
-            <Text style={styles.detailValue}>{area.toFixed(2)} sq {project.unit}</Text>
+            <Text style={styles.detailValue}>{(area as number).toFixed(2)} sq {project.unit}</Text>
           </View>
           
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Perimeter:</Text>
-            <Text style={styles.detailValue}>{perimeter.toFixed(2)} {project.unit}</Text>
+            <Text style={styles.detailValue}>{(perimeter as number).toFixed(2)} {project.unit}</Text>
           </View>
         </>
       );
@@ -146,7 +174,7 @@ const ProjectDetailScreen: React.FC<ProjectDetailScreenProps> = ({ navigation, r
   const renderTileConfig = () => {
     if (!project || !project.tileConfig) return null;
     
-    const { width, length, thickness, pattern, groutWidth, wallSpacing } = project.tileConfig;
+    const { tileWidth, tileHeight, pattern, groutWidth } = project.tileConfig;
     
     return (
       <View style={styles.section}>
@@ -154,12 +182,7 @@ const ProjectDetailScreen: React.FC<ProjectDetailScreenProps> = ({ navigation, r
         
         <View style={styles.detailRow}>
           <Text style={styles.detailLabel}>Tile Size:</Text>
-          <Text style={styles.detailValue}>{width}" × {length}"</Text>
-        </View>
-        
-        <View style={styles.detailRow}>
-          <Text style={styles.detailLabel}>Thickness:</Text>
-          <Text style={styles.detailValue}>{thickness}"</Text>
+          <Text style={styles.detailValue}>{tileWidth}\" × {tileHeight}\"</Text>
         </View>
         
         <View style={styles.detailRow}>
@@ -169,17 +192,32 @@ const ProjectDetailScreen: React.FC<ProjectDetailScreenProps> = ({ navigation, r
         
         <View style={styles.detailRow}>
           <Text style={styles.detailLabel}>Grout Width:</Text>
-          <Text style={styles.detailValue}>{groutWidth}"</Text>
-        </View>
-        
-        <View style={styles.detailRow}>
-          <Text style={styles.detailLabel}>Wall Spacing:</Text>
-          <Text style={styles.detailValue}>{wallSpacing}"</Text>
+          <Text style={styles.detailValue}>{groutWidth}\"</Text>
         </View>
         
         <TouchableOpacity
           style={styles.actionButton}
-          onPress={() => navigation.navigate('TileConfig', { projectId: project.id })}
+          onPress={() => {
+            if (project) {
+              const projectDataForNav: ProjectData = {
+                id: project.id || `temp-${Date.now()}`,
+                name: project.name || 'Unnamed Project',
+                dimensions: project.dimensions,
+                tileConfig: project.tileConfig ? { 
+                    ...project.tileConfig,
+                    tileWidth: project.tileConfig.tileWidth?.toString() || '',
+                    tileHeight: project.tileConfig.tileHeight?.toString() || '',
+                    groutWidth: project.tileConfig.groutWidth?.toString() || '3.0',
+                 } : undefined,
+                createdAt: project.createdAt || new Date().toISOString(),
+                updatedAt: project.updatedAt || new Date().toISOString(),
+                userId: (project as any).userId || 'temp-user',
+              };
+              navigation.navigate('TileConfig', { projectData: projectDataForNav });
+            } else {
+              Alert.alert('Error', 'Project data not loaded yet.');
+            }
+          }}
         >
           <Text style={styles.actionButtonText}>Edit Tile Configuration</Text>
         </TouchableOpacity>
@@ -218,7 +256,27 @@ const ProjectDetailScreen: React.FC<ProjectDetailScreenProps> = ({ navigation, r
         
         <TouchableOpacity
           style={styles.actionButton}
-          onPress={() => navigation.navigate('Preview', { projectId: project.id })}
+          onPress={() => {
+            if (project) {
+              const projectDataForNav: ProjectData = {
+                id: project.id || `temp-${Date.now()}`,
+                name: project.name || 'Unnamed Project',
+                dimensions: project.dimensions,
+                tileConfig: project.tileConfig ? { 
+                    ...project.tileConfig,
+                    tileWidth: project.tileConfig.tileWidth?.toString() || '',
+                    tileHeight: project.tileConfig.tileHeight?.toString() || '',
+                    groutWidth: project.tileConfig.groutWidth?.toString() || '3.0',
+                 } : undefined,
+                createdAt: project.createdAt || new Date().toISOString(),
+                updatedAt: project.updatedAt || new Date().toISOString(),
+                userId: (project as any).userId || 'temp-user',
+              };
+              navigation.navigate('Preview', { projectData: projectDataForNav });
+            } else {
+              Alert.alert('Error', 'Project data not loaded yet.');
+            }
+          }}
         >
           <Text style={styles.actionButtonText}>View Layout Preview</Text>
         </TouchableOpacity>
@@ -228,25 +286,28 @@ const ProjectDetailScreen: React.FC<ProjectDetailScreenProps> = ({ navigation, r
   
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
+      <View style={styles.container}>
         <ActivityIndicator size="large" color="#2196F3" />
         <Text style={styles.loadingText}>Loading project...</Text>
       </View>
     );
   }
   
-  if (!project) {
+  if (error) {
     return (
-      <View style={styles.loadingContainer}>
-        <Text>Project not found</Text>
-        <TouchableOpacity
-          style={styles.button}
-          onPress={() => navigation.navigate('Home')}
-        >
-          <Text style={styles.buttonText}>Go to Home</Text>
-        </TouchableOpacity>
+      <View style={styles.container}>
+        <Text style={styles.errorText}>{error}</Text>
+        <Button
+          title="Try Again"
+          onPress={loadProject}
+          style={styles.retryButton}
+        />
       </View>
     );
+  }
+  
+  if (!project) {
+    return null;
   }
   
   return (
@@ -295,7 +356,7 @@ const ProjectDetailScreen: React.FC<ProjectDetailScreenProps> = ({ navigation, r
         
         <TouchableOpacity
           style={styles.actionButton}
-          onPress={() => navigation.navigate('Measurement')}
+          onPress={() => navigation.navigate('Measurements')}
         >
           <Text style={styles.actionButtonText}>Edit Measurements</Text>
         </TouchableOpacity>
@@ -309,19 +370,61 @@ const ProjectDetailScreen: React.FC<ProjectDetailScreenProps> = ({ navigation, r
         {!project.tileConfig && (
           <TouchableOpacity
             style={[styles.button, styles.configButton]}
-            onPress={() => navigation.navigate('TileConfig', { projectId: project.id })}
+            onPress={() => {
+              if (project) {
+                const projectDataForNav: ProjectData = {
+                  id: project.id || `temp-${Date.now()}`,
+                  name: project.name || 'Unnamed Project',
+                  dimensions: project.dimensions,
+                  tileConfig: project.tileConfig ? { 
+                      ...project.tileConfig,
+                      tileWidth: project.tileConfig.tileWidth?.toString() || '',
+                      tileHeight: project.tileConfig.tileHeight?.toString() || '',
+                      groutWidth: project.tileConfig.groutWidth?.toString() || '3.0',
+                   } : undefined,
+                  createdAt: project.createdAt || new Date().toISOString(),
+                  updatedAt: project.updatedAt || new Date().toISOString(),
+                  userId: (project as any).userId || 'temp-user',
+                };
+                navigation.navigate('TileConfig', { projectData: projectDataForNav });
+              } else {
+                Alert.alert('Error', 'Project data not available');
+              }
+            }}
           >
             <Text style={styles.buttonText}>Configure Tiles</Text>
           </TouchableOpacity>
         )}
         
-        {project.tileConfig && !project.layoutResults && (
-          <TouchableOpacity
-            style={[styles.button, styles.previewButton]}
-            onPress={() => navigation.navigate('Preview', { projectId: project.id })}
-          >
-            <Text style={styles.buttonText}>Generate Layout</Text>
-          </TouchableOpacity>
+        {!project.layoutResults && (
+          <View style={styles.section}>
+            <TouchableOpacity
+              style={styles.actionButton}
+              onPress={() => {
+                if (project) {
+                  const projectDataForNav: ProjectData = {
+                    id: project.id || `temp-${Date.now()}`,
+                    name: project.name || 'Unnamed Project',
+                    dimensions: project.dimensions,
+                    tileConfig: project.tileConfig ? { 
+                        ...project.tileConfig,
+                        tileWidth: project.tileConfig.tileWidth?.toString() || '',
+                        tileHeight: project.tileConfig.tileHeight?.toString() || '',
+                        groutWidth: project.tileConfig.groutWidth?.toString() || '3.0',
+                     } : undefined,
+                    createdAt: project.createdAt || new Date().toISOString(),
+                    updatedAt: project.updatedAt || new Date().toISOString(),
+                    userId: (project as any).userId || 'temp-user',
+                  };
+                  navigation.navigate('Preview', { projectData: projectDataForNav });
+                } else {
+                  Alert.alert('Error', 'Project data not loaded yet.');
+                }
+              }}
+            >
+              <Text style={styles.actionButtonText}>View Layout Preview</Text>
+            </TouchableOpacity>
+          </View>
         )}
         
         <TouchableOpacity
@@ -331,6 +434,13 @@ const ProjectDetailScreen: React.FC<ProjectDetailScreenProps> = ({ navigation, r
           <Text style={styles.buttonText}>Delete Project</Text>
         </TouchableOpacity>
       </View>
+      
+      <Snackbar
+        visible={snackbar.visible}
+        message={snackbar.message}
+        type={snackbar.type}
+        onDismiss={() => setSnackbar(prev => ({ ...prev, visible: false }))}
+      />
     </ScrollView>
   );
 };
@@ -455,6 +565,15 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  errorText: {
+    fontSize: 16,
+    color: '#d32f2f',
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  retryButton: {
+    marginTop: 16,
   },
 });
 
