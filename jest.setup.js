@@ -1,52 +1,98 @@
-// Mock AsyncStorage
-jest.mock('@react-native-async-storage/async-storage', () => ({
-  setItem: jest.fn(() => Promise.resolve()),
-  getItem: jest.fn(() => Promise.resolve(null)),
-  removeItem: jest.fn(() => Promise.resolve()),
-  clear: jest.fn(() => Promise.resolve()),
-  getAllKeys: jest.fn(() => Promise.resolve([])),
-  multiGet: jest.fn(() => Promise.resolve([])),
-  multiSet: jest.fn(() => Promise.resolve()),
-  multiRemove: jest.fn(() => Promise.resolve()),
-}));
+import { expect } from '@jest/globals';
+import '@testing-library/jest-native/extend-expect';
+import 'react-native-gesture-handler/jestSetup';
+import { MD3LightTheme } from 'react-native-paper';
 
-// Mock react-native-fs
-jest.mock('react-native-fs', () => ({
-  mkdir: jest.fn(),
-  moveFile: jest.fn(),
-  copyFile: jest.fn(),
-  pathForBundle: jest.fn(),
-  pathForGroup: jest.fn(),
-  getFSInfo: jest.fn(),
-  getAllExternalFilesDirs: jest.fn(),
-  unlink: jest.fn(),
-  exists: jest.fn(),
-  stopDownload: jest.fn(),
-  resumeDownload: jest.fn(),
-  isResumable: jest.fn(),
-  startDownload: jest.fn(),
-  downloadFile: jest.fn(),
-  uploadFiles: jest.fn(),
-  readFile: jest.fn(),
-  readFileAssets: jest.fn(),
-  readFileRes: jest.fn(),
-  readDir: jest.fn(),
-  readDirAssets: jest.fn(),
-  readDirRes: jest.fn(),
-  setReadable: jest.fn(),
-  stat: jest.fn(),
-  writeFile: jest.fn(),
-  appendFile: jest.fn(),
-  write: jest.fn(),
-  downloadAll: jest.fn(),
-  MainBundlePath: '/main/bundle/path',
-  CachesDirectoryPath: '/caches/directory/path',
-  DocumentDirectoryPath: '/documents/directory/path',
-  ExternalDirectoryPath: '/external/directory/path',
-  ExternalStorageDirectoryPath: '/external/storage/directory/path',
-  TemporaryDirectoryPath: '/temporary/directory/path',
-  LibraryDirectoryPath: '/library/directory/path',
-  PicturesDirectoryPath: '/pictures/directory/path',
+// Mock theme colors
+const mockTheme = {
+  ...MD3LightTheme,
+  colors: {
+    ...MD3LightTheme.colors,
+    primary: '#4a6da7',
+    onPrimary: '#ffffff',
+    primaryContainer: '#d1e4ff',
+    onPrimaryContainer: '#001d36',
+    secondary: '#f1c40f',
+    onSecondary: '#ffffff',
+    secondaryContainer: '#dde5f9',
+    onSecondaryContainer: '#131c2c',
+    tertiary: '#715573',
+    onTertiary: '#ffffff',
+    tertiaryContainer: '#fbd7fc',
+    onTertiaryContainer: '#29132d',
+    error: '#ba1a1a',
+    onError: '#ffffff',
+    errorContainer: '#ffdad6',
+    onErrorContainer: '#410002',
+    background: '#f5f5f5',
+    onBackground: '#1a1c1e',
+    surface: '#ffffff',
+    onSurface: '#1a1c1e',
+    surfaceVariant: '#dfe2eb',
+    onSurfaceVariant: '#43474e',
+    outline: '#73777f',
+    outlineVariant: '#c3c7cf',
+    shadow: '#000000',
+    scrim: '#000000',
+    inverseSurface: '#2f3033',
+    inverseOnSurface: '#f1f0f4',
+    inversePrimary: '#9ecaff',
+    elevation: {
+      level0: 'transparent',
+      level1: '#f8f8f8',
+      level2: '#f3f3f3',
+      level3: '#ededed',
+      level4: '#ebebeb',
+      level5: '#e6e6e6',
+    },
+    surfaceDisabled: '#1a1c1e61',
+    onSurfaceDisabled: '#1a1c1e61',
+    backdrop: '#1a1c1e80',
+    text: '#333333',
+    disabled: '#9e9e9e',
+    border: 'rgba(0,0,0,0.1)',
+  },
+  themeColors: {
+    white: '#ffffff',
+    background: '#f5f5f5',
+    error: '#d32f2f',
+    success: '#4caf50',
+    warning: '#ff9800',
+    info: '#2196f3',
+  },
+  spacing: {
+    xs: 4,
+    sm: 8,
+    md: 16,
+    lg: 24,
+    xl: 32,
+  },
+  roundness: 8,
+  fontSizes: {
+    xs: 12,
+    sm: 14,
+    md: 16,
+    lg: 18,
+    xl: 20,
+    xxl: 24,
+    xxxl: 30,
+    xxxxl: 36,
+  },
+  fontWeights: {
+    regular: '400',
+    medium: '500',
+    semibold: '600',
+    bold: '700',
+  },
+  fonts: MD3LightTheme.fonts,
+  isV3: true,
+  version: 3,
+};
+
+// Mock theme module
+jest.mock('./src/utils/theme', () => ({
+  __esModule: true,
+  default: mockTheme,
 }));
 
 // Mock react-native-camera
@@ -71,8 +117,93 @@ jest.mock('react-native-camera', () => ({
   },
 }));
 
+// Mock Animated
+jest.mock('react-native/Libraries/Animated/NativeAnimatedHelper');
+
+// Mock AsyncStorage
+jest.mock('@react-native-async-storage/async-storage', () => ({
+  setItem: jest.fn(),
+  getItem: jest.fn(),
+  removeItem: jest.fn(),
+  clear: jest.fn(),
+  getAllKeys: jest.fn(),
+}));
+
+// Mock navigation
+jest.mock('@react-navigation/native', () => ({
+  useNavigation: () => ({
+    navigate: jest.fn(),
+    goBack: jest.fn(),
+  }),
+  useRoute: () => ({
+    params: {},
+  }),
+}));
+
 // Mock Platform
 jest.mock('react-native/Libraries/Utilities/Platform', () => ({
-  OS: 'android',
-  select: jest.fn(obj => obj.android || obj.default),
-})); 
+  OS: 'web',
+  select: jest.fn(),
+}));
+
+// Mock react-native-fs
+jest.mock('react-native-fs', () => ({
+  mkdir: jest.fn(),
+  moveFile: jest.fn(),
+  copyFile: jest.fn(),
+  pathForBundle: jest.fn(),
+  pathForGroup: jest.fn(),
+  getFSInfo: jest.fn(),
+  getAllExternalFilesDirs: jest.fn(),
+  unlink: jest.fn(),
+  exists: jest.fn(),
+  stopDownload: jest.fn(),
+  resumeDownload: jest.fn(),
+  isResumable: jest.fn(),
+  stopUpload: jest.fn(),
+  completeHandlerIOS: jest.fn(),
+  readDir: jest.fn(),
+  readDirAssets: jest.fn(),
+  existsAssets: jest.fn(),
+  readFileAssets: jest.fn(),
+  copyFileAssets: jest.fn(),
+  readFile: jest.fn(),
+  read: jest.fn(),
+  readFileStr: jest.fn(),
+  writeFile: jest.fn(),
+  appendFile: jest.fn(),
+  write: jest.fn(),
+  downloadFile: jest.fn(),
+  uploadFiles: jest.fn(),
+  touch: jest.fn(),
+  MainBundlePath: jest.fn(),
+  CachesDirectoryPath: jest.fn(),
+  DocumentDirectoryPath: jest.fn(),
+  ExternalDirectoryPath: jest.fn(),
+  ExternalStorageDirectoryPath: jest.fn(),
+  TemporaryDirectoryPath: jest.fn(),
+  LibraryDirectoryPath: jest.fn(),
+  PicturesDirectoryPath: jest.fn(),
+}));
+
+// Mock console methods for cleaner test output
+global.console = {
+  ...console,
+  log: jest.fn(),
+  error: jest.fn(),
+  warn: jest.fn(),
+  info: jest.fn(),
+  debug: jest.fn(),
+};
+
+// Add custom matchers
+expect.extend({
+  toHaveTextContent(received, text) {
+    const hasText = (received.props.children || '').includes(text);
+    return {
+      message: () =>
+        `expected ${received} ${hasText ? 'not ' : ''}to have text content "${text}"`,
+      pass: hasText,
+    };
+  },
+}); 
