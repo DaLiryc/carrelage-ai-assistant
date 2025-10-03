@@ -106,17 +106,37 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        release {
+            // IMPORTANT: Configure your release keystore for production builds
+            // Generate a keystore file using: keytool -genkey -v -keystore release.keystore -keyalg RSA -keysize 2048 -validity 10000
+            // Then set the following environment variables or replace with your actual values:
+            // KEYSTORE_FILE, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+
+            if (System.getenv("KEYSTORE_FILE")) {
+                storeFile file(System.getenv("KEYSTORE_FILE"))
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            } else {
+                // Fallback to a sample configuration - REPLACE THIS WITH YOUR ACTUAL KEYSTORE
+                storeFile file('release.keystore')
+                storePassword 'your_store_password'
+                keyAlias 'your_key_alias'
+                keyPassword 'your_key_password'
+            }
+
+            // Enable ProGuard for release builds
+            minifyEnabled enableProguardInReleaseBuilds
+            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
-            minifyEnabled enableProguardInReleaseBuilds
-            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+            // Use the release signing configuration
+            signingConfig signingConfigs.release
         }
     }
 

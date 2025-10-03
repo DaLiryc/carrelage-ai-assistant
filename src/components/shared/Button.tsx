@@ -4,14 +4,14 @@
  */
 import React from 'react';
 import {
-  TouchableOpacity,
-  Text,
-  StyleSheet,
-  ActivityIndicator,
-  View,
-  ViewStyle as RNViewStyle,
-  TextStyle as RNTextStyle,
-} from 'react-native';
+   TouchableOpacity,
+   Text,
+   StyleSheet,
+   ActivityIndicator,
+   View,
+ } from 'react-native';
+
+type TouchableOpacityProps = any;
 import theme from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -24,8 +24,8 @@ interface ButtonProps extends TouchableOpacityProps {
   disabled?: boolean;
   loading?: boolean;
   testID?: string;
-  style?: RNViewStyle;
-  textStyle?: RNTextStyle;
+  style?: any;
+  textStyle?: any;
   icon?: keyof typeof Ionicons.glyphMap;
 }
 

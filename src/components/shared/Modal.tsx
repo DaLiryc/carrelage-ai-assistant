@@ -1,13 +1,11 @@
 import React, { FC } from 'react';
-import { 
-  View, 
-  StyleSheet, 
-  Modal as RNModal, 
-  TouchableWithoutFeedback,
-  StyleProp,
-  ViewStyle,
-  Dimensions
-} from 'react-native';
+import {
+   View,
+   StyleSheet,
+   Modal as RNModal,
+   TouchableWithoutFeedback,
+   Dimensions
+ } from 'react-native';
 import theme from '../../utils/theme';
 import Button from './Button';
 
@@ -16,7 +14,7 @@ interface ModalProps {
   onDismiss: () => void;
   children: React.ReactNode;
   footer?: React.ReactNode;
-  contentContainerStyle?: StyleProp<ViewStyle>;
+  contentContainerStyle?: any;
   testID?: string;
 }
 
@@ -41,7 +39,7 @@ const Modal: FC<ModalProps> = ({
     >
       <TouchableWithoutFeedback onPress={onDismiss}>
         <View style={styles.overlay}>
-          <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
+          <TouchableWithoutFeedback onPress={(e: any) => e.stopPropagation()}>
             <View style={[styles.container, contentContainerStyle]}>
               <View style={styles.content}>
                 {children}
@@ -70,8 +68,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   container: {
-    backgroundColor: theme.themeColors.white,
-    borderRadius: theme.roundness,
+    backgroundColor: theme.colors.white,
+    borderRadius: theme.borderRadius.md,
     width: width > 500 ? 500 : width * 0.9,
     maxHeight: height * 0.8,
     overflow: 'hidden',

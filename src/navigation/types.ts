@@ -11,12 +11,13 @@ export type RootStackParamList = {
   Register: undefined;
   ForgotPassword: undefined;
   ResetPassword: { token: string };
-  
+
   // Main routes
   Home: undefined;
   ProjectsList: undefined;
   ProjectDetail: { projectId: string };
   Measurements: { projectName?: string };
+  TileConfig: { projectData?: ProjectData };
   Preview: { projectData: ProjectData };
   CuttingGuide: { projectData: ProjectData };
   MaterialEstimate: { projectId: string };
@@ -24,4 +25,4 @@ export type RootStackParamList = {
   Help: undefined;
   PatternTutorials: undefined;
   Onboarding: undefined;
-}; 
+};

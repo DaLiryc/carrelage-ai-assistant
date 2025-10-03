@@ -6,7 +6,7 @@ const { getAuth, signInWithEmailAndPassword, signInAnonymously } = require('fire
 
 // Firebase configuration from .env
 const firebaseConfig = {
-  apiKey: process.env.FIREBASE_API_KEY || 'AIzaSyBcKMdM7IKNstwgwjCKVPG6OW-ZsEVg5xs',
+  apiKey: process.env.FIREBASE_API_KEY,
   authDomain: process.env.FIREBASE_AUTH_DOMAIN || 'tile-cutting-ai-assistant.firebaseapp.com',
   projectId: process.env.FIREBASE_PROJECT_ID || 'tile-cutting-ai-assistant',
   storageBucket: process.env.FIREBASE_STORAGE_BUCKET || 'tile-cutting-ai-assistant.appspot.com',

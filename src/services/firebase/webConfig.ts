@@ -5,7 +5,7 @@ import { getStorage } from 'firebase/storage';
 
 // Firebase configuration
 const firebaseConfig = {
-  apiKey: process.env.FIREBASE_API_KEY || 'AIzaSyBcKMdM7IKNstwgwjCKVPG6OW-ZsEVg5xs',
+  apiKey: process.env.FIREBASE_API_KEY,
   authDomain: process.env.FIREBASE_AUTH_DOMAIN || 'tile-cutting-ai-assistant.firebaseapp.com',
   projectId: process.env.FIREBASE_PROJECT_ID || 'tile-cutting-ai-assistant',
   storageBucket: process.env.FIREBASE_STORAGE_BUCKET || 'tile-cutting-ai-assistant.appspot.com',
@@ -34,19 +34,19 @@ try {
   
   // Validate configuration before initializing
   if (!firebaseConfig.apiKey) {
-    throw new Error('Firebase API key is missing');
+    throw new Error('Firebase API key is missing. Please set FIREBASE_API_KEY environment variable.');
   }
-  
+
   if (!firebaseConfig.authDomain) {
-    throw new Error('Firebase Auth Domain is missing');
+    throw new Error('Firebase Auth Domain is missing. Please set FIREBASE_AUTH_DOMAIN environment variable.');
   }
-  
+
   if (!firebaseConfig.projectId) {
-    throw new Error('Firebase Project ID is missing');
+    throw new Error('Firebase Project ID is missing. Please set FIREBASE_PROJECT_ID environment variable.');
   }
 
   if (!firebaseConfig.appId) {
-    throw new Error('Firebase App ID is missing');
+    throw new Error('Firebase App ID is missing. Please set FIREBASE_APP_ID environment variable.');
   }
   
   // Initialize Firebase app

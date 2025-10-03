@@ -1,20 +1,14 @@
 import React, { useState } from 'react';
-import { 
-  View, 
-  TextInput as RNTextInput, 
-  Text, 
-  StyleSheet,
-  StyleProp,
-  ViewStyle,
-  TextStyle,
-  NativeSyntheticEvent,
-  TextInputFocusEventData,
-  TouchableOpacity,
-  TextInputProps as RNTextInputProps
-} from 'react-native';
+import {
+   View,
+   TextInput as RNTextInput,
+   Text,
+   StyleSheet,
+   TouchableOpacity,
+ } from 'react-native';
 import theme from '../../utils/theme';
 
-interface TextInputProps extends RNTextInputProps {
+interface TextInputProps {
   label?: string;
   value: string;
   onChangeText: (text: string) => void;
@@ -28,12 +22,12 @@ interface TextInputProps extends RNTextInputProps {
   multiline?: boolean;
   numberOfLines?: number;
   maxLength?: number;
-  style?: StyleProp<ViewStyle>;
-  inputStyle?: StyleProp<TextStyle>;
-  labelStyle?: StyleProp<TextStyle>;
+  style?: any;
+  inputStyle?: any;
+  labelStyle?: any;
   helperText?: string;
-  onBlur?: (e: NativeSyntheticEvent<TextInputFocusEventData>) => void;
-  onFocus?: (e: NativeSyntheticEvent<TextInputFocusEventData>) => void;
+  onBlur?: (e: any) => void;
+  onFocus?: (e: any) => void;
   testID?: string;
   rightIcon?: string;
   onRightIconPress?: () => void;
@@ -68,14 +62,14 @@ const TextInput: React.FC<TextInputProps> = ({
 }) => {
   const [isFocused, setIsFocused] = useState(false);
 
-  const handleFocus = (e: NativeSyntheticEvent<TextInputFocusEventData>) => {
+  const handleFocus = (e: any) => {
     setIsFocused(true);
     if (onFocus) {
       onFocus(e);
     }
   };
 
-  const handleBlur = (e: NativeSyntheticEvent<TextInputFocusEventData>) => {
+  const handleBlur = (e: any) => {
     setIsFocused(false);
     if (onBlur) {
       onBlur(e);
@@ -147,7 +141,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   label: {
-    fontSize: theme.fontSizes.sm,
+    fontSize: theme.typography.fontSize.sm,
     color: theme.colors.text,
     marginBottom: theme.spacing.xs,
     fontWeight: theme.fontWeights.medium,
@@ -157,12 +151,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: 'rgba(0,0,0,0.2)',
-    borderRadius: theme.roundness,
-    backgroundColor: theme.themeColors.white,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: theme.colors.white,
   },
   input: {
     flex: 1,
-    fontSize: theme.fontSizes.md,
+    fontSize: theme.typography.fontSize.md,
     paddingVertical: theme.spacing.sm,
     paddingHorizontal: theme.spacing.md,
     color: theme.colors.text,
@@ -173,19 +167,19 @@ const styles = StyleSheet.create({
     borderWidth: 2,
   },
   error: {
-    borderColor: theme.themeColors.error,
+    borderColor: theme.colors.error,
   },
   disabled: {
     backgroundColor: 'rgba(0,0,0,0.05)',
   },
   errorText: {
-    color: theme.themeColors.error,
-    fontSize: theme.fontSizes.xs,
+    color: theme.colors.error,
+    fontSize: theme.typography.fontSize.xs,
     marginTop: theme.spacing.xs,
   },
   helperText: {
     color: 'rgba(0,0,0,0.6)',
-    fontSize: theme.fontSizes.xs,
+    fontSize: theme.typography.fontSize.xs,
     marginTop: theme.spacing.xs,
   },
   inputError: {

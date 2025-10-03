@@ -5,13 +5,13 @@ import { getAuth, signInAnonymously } from 'firebase/auth';
 
 // Firebase configuration
 const firebaseConfig = {
-  apiKey: 'AIzaSyBcKMdM7IKNstwgwjCKVPG6OW-ZsEVg5xs',
-  authDomain: 'tile-cutting-ai-assistant.firebaseapp.com',
-  projectId: 'tile-cutting-ai-assistant',
-  storageBucket: 'tile-cutting-ai-assistant.appspot.com',
-  messagingSenderId: '232493741818',
-  appId: '1:232493741818:web:f348387a1f6c73972e7b43',
-  measurementId: 'G-PTKR8WR7X2',
+  apiKey: process.env.FIREBASE_API_KEY,
+  authDomain: process.env.FIREBASE_AUTH_DOMAIN || 'tile-cutting-ai-assistant.firebaseapp.com',
+  projectId: process.env.FIREBASE_PROJECT_ID || 'tile-cutting-ai-assistant',
+  storageBucket: process.env.FIREBASE_STORAGE_BUCKET || 'tile-cutting-ai-assistant.appspot.com',
+  messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID || '232493741818',
+  appId: process.env.FIREBASE_APP_ID || '1:232493741818:web:f348387a1f6c73972e7b43',
+  measurementId: process.env.FIREBASE_MEASUREMENT_ID || 'G-PTKR8WR7X2',
 };
 
 // Test Firebase initialization
