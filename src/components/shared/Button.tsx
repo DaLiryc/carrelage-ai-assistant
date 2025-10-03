@@ -4,20 +4,18 @@
  */
 import React from 'react';
 import {
-   TouchableOpacity,
-   Text,
-   StyleSheet,
-   ActivityIndicator,
-   View,
- } from 'react-native';
-
-type TouchableOpacityProps = any;
+    TouchableOpacity,
+    Text,
+    StyleSheet,
+    ActivityIndicator,
+    View,
+  } from 'react-native';
 import theme from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 
 type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'text';
 
-interface ButtonProps extends TouchableOpacityProps {
+interface ButtonProps {
   title: string;
   onPress: () => void;
   variant?: ButtonVariant;

@@ -1,10 +1,10 @@
 import React from 'react';
 import type { ReactNode } from 'react';
 import {
-   View,
-   Text,
-   StyleSheet,
- } from 'react-native';
+    View,
+    Text,
+    StyleSheet,
+  } from 'react-native';
 import theme from '../../utils/theme';
 
 interface CardProps {
@@ -89,8 +89,8 @@ const styles = StyleSheet.create({
   });
 
 /**
-* A reusable card component for displaying content in a contained area
-*/
+ * A reusable card component for displaying content in a contained area
+ */
 const Card = ({
   title,
   subtitle,
@@ -103,10 +103,10 @@ const Card = ({
   testID,
 }: CardProps): ReactNode => {
   return (
-    <View 
+    <View
       style={[
-        styles.container, 
-        styles[`elevation${elevation}`], 
+        styles.container,
+        styles[`elevation${elevation}`],
         style
       ]}
       testID={testID}
@@ -124,4 +124,4 @@ const Card = ({
   );
 };
 
-export default Card; 
+export default Card;
