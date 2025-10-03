@@ -7,9 +7,9 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
-  Platform,
-  FlatList
+  Platform
 } from 'react-native';
+import { FlatList } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { RouteProp } from '@react-navigation/native';
@@ -18,20 +18,7 @@ import Button from '../../components/shared/Button';
 import { useLogger } from '../../utils/Logger';
 import theme from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
-
-// Mock data for cutting guide
-interface CutInstruction {
-  id: string;
-  tileNumber: number;
-  width: number;
-  height: number;
-  cuts: {
-    fromX: number;
-    fromY: number;
-    toX: number;
-    toY: number;
-  }[];
-}
+import { generateCuttingGuide, CutInstruction, CuttingGuideData } from '../../utils/cuttingGuide/CuttingGuideGenerator';
 
 type CuttingGuideScreenProps = {
   navigation: StackNavigationProp<RootStackParamList, 'CuttingGuide'>;
@@ -43,50 +30,32 @@ type CuttingGuideScreenProps = {
  */
 const CuttingGuideScreen: React.FC<CuttingGuideScreenProps> = ({ navigation, route }) => {
   const logger = useLogger('CuttingGuideScreen');
-  const { projectId } = route.params;
+  const { projectData } = route.params;
   const [isLoading, setIsLoading] = useState(true);
-  const [cutInstructions, setCutInstructions] = useState<CutInstruction[]>([]);
+  const [cuttingGuideData, setCuttingGuideData] = useState<CuttingGuideData | null>(null);
   const [selectedTile, setSelectedTile] = useState<string | null>(null);
 
   useEffect(() => {
     logger.log('CuttingGuide Screen mounted');
-    logger.log('Project ID:', projectId);
-    
+    logger.log('Project Data:', projectData);
+
     // Load cutting guide data
     loadCuttingGuideData();
-    
+
     return () => {
       logger.log('CuttingGuide Screen unmounted');
     };
-  }, [projectId]);
+  }, [projectData]);
 
   const loadCuttingGuideData = async () => {
     try {
       setIsLoading(true);
-      // TODO: Load actual cutting guide data from storage
-      logger.log('Loading cutting guide data for project:', projectId);
-      
-      // Simulate loading with mock data
-      setTimeout(() => {
-        // Mock data
-        const mockCutInstructions: CutInstruction[] = Array.from({ length: 10 }, (_, i) => ({
-          id: `tile-${i + 1}`,
-          tileNumber: i + 1,
-          width: 30,
-          height: 30,
-          cuts: [
-            {
-              fromX: 0,
-              fromY: Math.random() * 30,
-              toX: 30,
-              toY: Math.random() * 30
-            }
-          ]
-        }));
-        
-        setCutInstructions(mockCutInstructions);
-        setIsLoading(false);
-      }, 1500);
+      logger.log('Loading cutting guide data for project:', projectData.name);
+
+      // Generate real cutting guide data
+      const guideData = generateCuttingGuide(projectData);
+      setCuttingGuideData(guideData);
+      setIsLoading(false);
     } catch (error: any) {
       logger.error(`Error loading cutting guide data: ${error.message}`);
       Alert.alert('Error', 'Failed to load cutting guide data. Please try again.');
@@ -99,7 +68,7 @@ const CuttingGuideScreen: React.FC<CuttingGuideScreenProps> = ({ navigation, rou
   };
 
   const handleContinue = () => {
-    navigation.navigate('MaterialEstimate', { projectId });
+    navigation.navigate('MaterialEstimate', { projectData });
   };
 
   const handleTileSelect = (tileId: string) => {
@@ -108,7 +77,7 @@ const CuttingGuideScreen: React.FC<CuttingGuideScreenProps> = ({ navigation, rou
 
   const renderTileItem = ({ item }: { item: CutInstruction }) => {
     const isSelected = selectedTile === item.id;
-    
+
     return (
       <TouchableOpacity
         style={[styles.tileItem, isSelected && styles.selectedTileItem]}
@@ -116,11 +85,24 @@ const CuttingGuideScreen: React.FC<CuttingGuideScreenProps> = ({ navigation, rou
       >
         <Text style={styles.tileNumber}>Tile #{item.tileNumber}</Text>
         <View style={styles.tilePreview}>
-          {/* Simple visualization of the cut */}
-          <View style={styles.tileCutLine} />
+          <Text style={styles.tileInfo}>
+            {item.cutSize.width}×{item.cutSize.height}
+          </Text>
+          <Text style={[styles.cutType, { color: getCutTypeColor(item.cutType) }]}>
+            {item.cutType}
+          </Text>
         </View>
       </TouchableOpacity>
     );
+  };
+
+  const getCutTypeColor = (cutType: string) => {
+    switch (cutType) {
+      case 'straight': return theme.colors.primary;
+      case 'diagonal': return theme.colors.error;
+      case 'l-shape': return theme.colors.warning || '#ff9800';
+      default: return theme.colors.textSecondary;
+    }
   };
 
   return (
@@ -155,36 +137,76 @@ const CuttingGuideScreen: React.FC<CuttingGuideScreenProps> = ({ navigation, rou
                   Select a tile from the list below to view detailed cutting instructions.
                   Follow the cutting lines precisely for the best results.
                 </Text>
+
+                {cuttingGuideData && (
+                  <View style={styles.summaryContainer}>
+                    <Text style={styles.summaryTitle}>Cutting Summary</Text>
+                    <View style={styles.summaryStats}>
+                      <Text style={styles.summaryText}>
+                        Total Tiles: {cuttingGuideData.totalTiles}
+                      </Text>
+                      <Text style={styles.summaryText}>
+                        Whole Tiles: {cuttingGuideData.wholeTiles}
+                      </Text>
+                      <Text style={styles.summaryText}>
+                        Cut Tiles: {cuttingGuideData.cutTiles}
+                      </Text>
+                      <Text style={styles.summaryText}>
+                        Total Cuts: {cuttingGuideData.summary.totalCuts}
+                      </Text>
+                    </View>
+                  </View>
+                )}
               </View>
               
               <View style={styles.tilesContainer}>
                 <FlatList
-                  data={cutInstructions}
+                  data={cuttingGuideData?.instructions || []}
                   renderItem={renderTileItem}
-                  keyExtractor={(item) => item.id}
+                  keyExtractor={(item: CutInstruction) => item.id}
                   horizontal
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={styles.tilesList}
                 />
               </View>
-              
-              {selectedTile && (
+
+              {selectedTile && cuttingGuideData && (
                 <View style={styles.selectedTileContainer}>
                   <Text style={styles.selectedTileTitle}>
-                    Tile #{cutInstructions.find(t => t.id === selectedTile)?.tileNumber}
+                    Tile #{cuttingGuideData.instructions.find((t: CutInstruction) => t.id === selectedTile)?.tileNumber}
                   </Text>
                   
                   <View style={styles.cutInstructionsContainer}>
-                    {/* TODO: Implement detailed cutting instructions */}
-                    <Text style={styles.cutInstructionsText}>
-                      1. Mark the cutting line as shown in the diagram.
-                    </Text>
-                    <Text style={styles.cutInstructionsText}>
-                      2. Use a tile cutter to make a straight cut along the line.
-                    </Text>
-                    <Text style={styles.cutInstructionsText}>
-                      3. Smooth any rough edges with sandpaper.
-                    </Text>
+                    {cuttingGuideData.instructions
+                      .filter(instruction => instruction.id === selectedTile)
+                      .map((instruction) => (
+                        <View key={instruction.id}>
+                          <Text style={styles.cutInstructionsTitle}>
+                            Cutting Instructions for Tile #{instruction.tileNumber}
+                          </Text>
+                          <Text style={styles.cutInstructionsText}>
+                            Original Size: {instruction.originalSize.width} × {instruction.originalSize.height}
+                          </Text>
+                          <Text style={styles.cutInstructionsText}>
+                            Cut Size: {instruction.cutSize.width} × {instruction.cutSize.height}
+                          </Text>
+                          <Text style={styles.cutInstructionsText}>
+                            Cut Type: {instruction.cutType.charAt(0).toUpperCase() + instruction.cutType.slice(1)}
+                          </Text>
+
+                          {instruction.instructions.map((step, index) => (
+                            <Text key={index} style={styles.cutInstructionsText}>
+                              {index + 1}. {step}
+                            </Text>
+                          ))}
+
+                          {instruction.cutLines.length > 0 && (
+                            <Text style={styles.cutInstructionsText}>
+                              Cut Lines: {instruction.cutLines.length} line(s) to cut
+                            </Text>
+                          )}
+                        </View>
+                      ))}
                   </View>
                 </View>
               )}
@@ -320,6 +342,16 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.error,
     transform: [{ rotate: '45deg' }],
   },
+  tileInfo: {
+    fontSize: theme.typography.fontSize.xs,
+    color: theme.colors.textSecondary,
+    marginBottom: theme.spacing.xs,
+  },
+  cutType: {
+    fontSize: theme.typography.fontSize.xs,
+    fontWeight: 'bold',
+    textTransform: 'capitalize',
+  },
   selectedTileContainer: {
     flex: 1,
     backgroundColor: theme.colors.surface,
@@ -343,6 +375,37 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     marginBottom: theme.spacing.sm,
     lineHeight: 22,
+  },
+  cutInstructionsTitle: {
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: 'bold',
+    color: theme.colors.text,
+    marginBottom: theme.spacing.md,
+  },
+  summaryContainer: {
+    marginTop: theme.spacing.md,
+    padding: theme.spacing.md,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.borderRadius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  summaryTitle: {
+    fontSize: theme.typography.fontSize.md,
+    fontWeight: 'bold',
+    color: theme.colors.text,
+    marginBottom: theme.spacing.sm,
+  },
+  summaryStats: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  summaryText: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.textSecondary,
+    marginBottom: theme.spacing.xs,
+    minWidth: '45%',
   },
   buttonContainer: {
     padding: theme.spacing.lg,

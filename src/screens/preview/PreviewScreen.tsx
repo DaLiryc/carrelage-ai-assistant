@@ -7,8 +7,7 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
-  Platform,
-  Dimensions
+  Platform
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StackNavigationProp } from '@react-navigation/stack';
@@ -39,6 +38,8 @@ const PreviewScreen: React.FC<PreviewScreenProps> = ({ navigation, route }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [previewWidth, setPreviewWidth] = useState(300);
   const [previewHeight, setPreviewHeight] = useState(300);
+  const [showLayoutOptions, setShowLayoutOptions] = useState(false);
+  const [modifiedConfig, setModifiedConfig] = useState<TileConfig | null>(null);
 
   useEffect(() => {
     logger.log('Preview Screen mounted');
@@ -87,6 +88,57 @@ const PreviewScreen: React.FC<PreviewScreenProps> = ({ navigation, route }) => {
     // Navigate back to tile configuration
     navigation.goBack();
   };
+
+  const handleModifyLayout = () => {
+    setShowLayoutOptions(!showLayoutOptions);
+  };
+
+  const handlePatternChange = (newPattern: 'grid' | 'herringbone' | 'diagonal') => {
+    if (config) {
+      const updatedConfig = { ...config, pattern: newPattern };
+      setModifiedConfig(updatedConfig);
+    }
+  };
+
+  const handleGroutWidthChange = (delta: number) => {
+    if (config) {
+      const currentGroutWidth = parseFloat(config.groutWidth.toString());
+      const newGroutWidth = Math.max(1, currentGroutWidth + delta);
+      const updatedConfig = { ...config, groutWidth: newGroutWidth.toString() };
+      setModifiedConfig(updatedConfig);
+    }
+  };
+
+  const handleTileRotation = () => {
+    if (config) {
+      // Swap tile dimensions for rotation effect
+      const updatedConfig = {
+        ...config,
+        tileWidth: config.tileHeight,
+        tileHeight: config.tileWidth
+      };
+      setModifiedConfig(updatedConfig);
+    }
+  };
+
+  const handleResetChanges = () => {
+    setModifiedConfig(null);
+    setShowLayoutOptions(false);
+  };
+
+  const handleApplyChanges = () => {
+    if (modifiedConfig && projectData) {
+      // Update project data with modified config
+      const updatedProjectData = {
+        ...projectData,
+        tileConfig: modifiedConfig
+      };
+      // Navigate to cutting guide with updated data
+      navigation.navigate('CuttingGuide', { projectData: updatedProjectData });
+    }
+  };
+
+  const currentConfig = modifiedConfig || config;
 
   // Render back button differently for web and native
   const renderBackButton = () => {
@@ -142,16 +194,92 @@ const PreviewScreen: React.FC<PreviewScreenProps> = ({ navigation, route }) => {
           ) : (
             <>
               {/* Preview Canvas */}
-              <View 
+              <View
                 style={styles.previewContainer}
                 onLayout={onPreviewContainerLayout}
               >
-                <TilePreview 
-                  config={config}
+                <TilePreview
+                  config={currentConfig || config}
                   width={previewWidth}
                   height={previewHeight}
                 />
               </View>
+
+              {/* Interactive Controls */}
+              {showLayoutOptions && (
+                <View style={styles.interactiveControls}>
+                  <Text style={styles.controlSectionTitle}>Modify Layout</Text>
+
+                  {/* Pattern Selection */}
+                  <View style={styles.controlGroup}>
+                    <Text style={styles.controlLabel}>Tile Pattern:</Text>
+                    <View style={styles.patternButtons}>
+                      {(['grid', 'herringbone', 'diagonal'] as const).map((pattern) => (
+                        <TouchableOpacity
+                          key={pattern}
+                          style={[
+                            styles.patternButton,
+                            currentConfig?.pattern === pattern && styles.selectedPatternButton
+                          ]}
+                          onPress={() => handlePatternChange(pattern)}
+                        >
+                          <Text style={[
+                            styles.patternButtonText,
+                            currentConfig?.pattern === pattern && styles.selectedPatternButtonText
+                          ]}>
+                            {pattern.charAt(0).toUpperCase() + pattern.slice(1)}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </View>
+
+                  {/* Grout Width Control */}
+                  <View style={styles.controlGroup}>
+                    <Text style={styles.controlLabel}>Grout Width: {currentConfig?.groutWidth}mm</Text>
+                    <View style={styles.groutControls}>
+                      <TouchableOpacity
+                        style={styles.groutButton}
+                        onPress={() => handleGroutWidthChange(-1)}
+                      >
+                        <Text style={styles.groutButtonText}>-</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.groutButton}
+                        onPress={() => handleGroutWidthChange(1)}
+                      >
+                        <Text style={styles.groutButtonText}>+</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+
+                  {/* Tile Rotation */}
+                  <View style={styles.controlGroup}>
+                    <TouchableOpacity
+                      style={styles.rotationButton}
+                      onPress={handleTileRotation}
+                    >
+                      <Text style={styles.rotationButtonText}>Rotate Tiles 90°</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {/* Action Buttons */}
+                  <View style={styles.actionButtons}>
+                    <TouchableOpacity
+                      style={styles.resetButton}
+                      onPress={handleResetChanges}
+                    >
+                      <Text style={styles.resetButtonText}>Reset</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.applyButton}
+                      onPress={handleApplyChanges}
+                    >
+                      <Text style={styles.applyButtonText}>Apply Changes</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              )}
               
               {/* Controls */}
               <View style={styles.controlsContainer}>
@@ -178,6 +306,12 @@ const PreviewScreen: React.FC<PreviewScreenProps> = ({ navigation, route }) => {
                     onPress={handleAdjustLayout}
                     variant="outline"
                     style={styles.adjustButton}
+                  />
+                  <Button
+                    title={showLayoutOptions ? "Hide Options" : "Modify Layout"}
+                    onPress={handleModifyLayout}
+                    variant={showLayoutOptions ? "outline" : "secondary"}
+                    style={styles.modifyButton}
                   />
                   <Button
                     title="Continue to Cutting Guide"
@@ -300,13 +434,127 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.lg,
     flexDirection: 'row',
     justifyContent: 'space-between',
+    gap: theme.spacing.sm,
   },
   adjustButton: {
     flex: 1,
-    marginRight: theme.spacing.md,
+  },
+  modifyButton: {
+    flex: 1,
   },
   continueButton: {
     flex: 1,
+  },
+  interactiveControls: {
+    backgroundColor: theme.colors.surface,
+    margin: theme.spacing.lg,
+    padding: theme.spacing.lg,
+    borderRadius: theme.borderRadius.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+  },
+  controlSectionTitle: {
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: 'bold',
+    color: theme.colors.text,
+    marginBottom: theme.spacing.lg,
+    textAlign: 'center',
+  },
+  controlGroup: {
+    marginBottom: theme.spacing.lg,
+  },
+  controlLabel: {
+    fontSize: theme.typography.fontSize.md,
+    fontWeight: 'bold',
+    color: theme.colors.text,
+    marginBottom: theme.spacing.sm,
+  },
+  patternButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+  },
+  patternButton: {
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.borderRadius.sm,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    backgroundColor: theme.colors.background,
+  },
+  selectedPatternButton: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
+  },
+  patternButtonText: {
+    fontSize: theme.typography.fontSize.sm,
+    color: theme.colors.text,
+    textAlign: 'center',
+  },
+  selectedPatternButtonText: {
+    color: theme.colors.surface,
+    fontWeight: 'bold',
+  },
+  groutControls: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  groutButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginHorizontal: theme.spacing.sm,
+  },
+  groutButtonText: {
+    fontSize: theme.typography.fontSize.lg,
+    fontWeight: 'bold',
+    color: theme.colors.surface,
+  },
+  rotationButton: {
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.md,
+    backgroundColor: theme.colors.secondary || theme.colors.primary,
+    borderRadius: theme.borderRadius.sm,
+    alignSelf: 'center',
+  },
+  rotationButtonText: {
+    fontSize: theme.typography.fontSize.md,
+    color: theme.colors.surface,
+    fontWeight: 'bold',
+  },
+  actionButtons: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: theme.spacing.lg,
+  },
+  resetButton: {
+    flex: 1,
+    paddingVertical: theme.spacing.md,
+    backgroundColor: theme.colors.border,
+    borderRadius: theme.borderRadius.sm,
+    marginRight: theme.spacing.sm,
+    alignItems: 'center',
+  },
+  resetButtonText: {
+    fontSize: theme.typography.fontSize.md,
+    color: theme.colors.text,
+    fontWeight: 'bold',
+  },
+  applyButton: {
+    flex: 1,
+    paddingVertical: theme.spacing.md,
+    backgroundColor: theme.colors.primary,
+    borderRadius: theme.borderRadius.sm,
+    marginLeft: theme.spacing.sm,
+    alignItems: 'center',
+  },
+  applyButtonText: {
+    fontSize: theme.typography.fontSize.md,
+    color: theme.colors.surface,
+    fontWeight: 'bold',
   },
 });
 

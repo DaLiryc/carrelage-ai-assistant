@@ -1,13 +1,18 @@
 /**
  * TilePreview.tsx
- * Component for rendering a preview of tile patterns in the Tile Cutting Guide app.
- * Supports multiple patterns including grid, brick, herringbone, diagonal, and basketweave.
- * Includes comprehensive accessibility support for screen readers, keyboard navigation, and visual accessibility.
+ * Performance-optimized component for rendering tile pattern previews.
+ * Uses React Native Views for better performance and compatibility.
  */
-import React, { ReactElement, useRef, useEffect } from 'react';
-import { View, Platform, AccessibilityInfo, findNodeHandle, AccessibilityActionEvent } from 'react-native';
-import Svg, { Rect, G } from 'react-native-svg';
+import React, { useRef, useEffect, useState, useMemo } from 'react';
+import { View } from 'react-native';
 import { TilePattern } from '../../types/tileConfig';
+import {
+  PerformanceMonitor,
+  MemoryManager,
+  getOptimizedConfig,
+  optimizeLayoutForPerformance,
+  throttle
+} from '../../utils/performance/MobileOptimizer';
 
 interface TilePreviewProps {
   config: {
@@ -22,231 +27,180 @@ interface TilePreviewProps {
   height: number;
   accessibilityLabel?: string;
   accessibilityHint?: string;
-  onAccessibilityAction?: (event: AccessibilityActionEvent) => void;
 }
 
-const TilePreview: React.FC<TilePreviewProps> = ({ 
-  config, 
-  width, 
+const TilePreview: React.FC<TilePreviewProps> = ({
+  config,
+  width,
   height,
   accessibilityLabel = 'Tile pattern preview',
-  accessibilityHint = 'Shows how your selected tile pattern will look',
-  onAccessibilityAction
+  accessibilityHint = 'Shows how your selected tile pattern will look'
 }) => {
-  const containerRef = useRef<View>(null);
+  const containerRef = useRef<any>(null);
+  const performanceMonitor = useRef(new PerformanceMonitor());
+  const memoryManager = useRef(MemoryManager.getInstance());
+
   const { pattern, tileColor, groutColor, tileWidth, tileHeight, groutWidth } = config;
 
+  // Performance optimization state
+  const [renderQuality, setRenderQuality] = useState<'high' | 'medium' | 'low'>('high');
+
   // Convert string values to numbers
-  const tileWidthNum = parseFloat(tileWidth);
-  const tileHeightNum = parseFloat(tileHeight);
-  const groutWidthNum = parseFloat(groutWidth);
+  const tileWidthNum = parseFloat(tileWidth) || 30;
+  const tileHeightNum = parseFloat(tileHeight) || 30;
+  const groutWidthNum = parseFloat(groutWidth) || 2;
 
-  // Generate accessibility description
-  const getAccessibilityDescription = () => {
-    const patternDescriptions = {
-      grid: 'Grid pattern with aligned tiles',
-      brick: 'Brick pattern with offset rows',
-      herringbone: 'Herringbone pattern with V-shaped arrangement',
-      diagonal: 'Diagonal pattern rotated 45 degrees',
-      basketweave: 'Basketweave pattern with interwoven tiles'
-    };
-
-    return `${patternDescriptions[pattern]}. Tile size: ${tileWidth} by ${tileHeight} units. Grout width: ${groutWidth} units.`;
-  };
-
-  // Announce pattern changes to screen readers
+  // Performance monitoring
   useEffect(() => {
-    if (Platform.OS !== 'web') {
-      AccessibilityInfo.announceForAccessibility(
-        `Pattern changed to ${pattern}. ${getAccessibilityDescription()}`
-      );
-    }
-  }, [pattern, tileWidth, tileHeight, groutWidth]);
+    performanceMonitor.current.startMonitoring();
 
-  // Native SVG implementation for mobile platforms
-  const renderNative = () => {
-    // If any dimension is invalid, render a basic colored rectangle
-    if (isNaN(tileWidthNum) || isNaN(tileHeightNum) || isNaN(groutWidthNum)) {
-      return (
-        <Svg 
-          width={width} 
-          height={height}
-          accessible={true}
-          accessibilityLabel={accessibilityLabel}
-          accessibilityHint={accessibilityHint}
-          testID="tile-preview"
-        >
-          <G>
-            <Rect x="0" y="0" width={width} height={height} fill={tileColor || '#cccccc'} />
-          </G>
-        </Svg>
-      );
-    }
+    const monitorInterval = setInterval(() => {
+      performanceMonitor.current.recordFrame();
 
-    // Set scale factor to fit the container
-    const scaleFactor = Math.min(
-      width / (tileWidthNum * 10),
-      height / (tileHeightNum * 10)
+      if (!performanceMonitor.current.isPerformanceGood()) {
+        // Reduce quality if performance is poor
+        setRenderQuality(prev => {
+          if (prev === 'high') return 'medium';
+          if (prev === 'medium') return 'low';
+          return 'low';
+        });
+      }
+    }, 1000);
+
+    return () => {
+      clearInterval(monitorInterval);
+    };
+  }, []);
+
+  // Memory usage monitoring
+  useEffect(() => {
+    const memoryInterval = setInterval(() => {
+      memoryManager.current.updateMemoryUsage(50); // Mock memory usage
+    }, 5000);
+
+    return () => clearInterval(memoryInterval);
+  }, []);
+
+  // Optimized tile rendering using React Native Views
+  const renderTiles = useMemo(() => {
+    const tiles: React.ReactNode[] = [];
+
+    // Calculate scale factor based on render quality
+    const baseScaleFactor = Math.min(
+      width / (tileWidthNum * 8),
+      height / (tileHeightNum * 8)
     );
 
-    // Scaled dimensions
+    let scaleFactor = baseScaleFactor;
+    if (renderQuality === 'medium') scaleFactor *= 0.7;
+    if (renderQuality === 'low') scaleFactor *= 0.5;
+
     const scaledTileWidth = tileWidthNum * scaleFactor;
     const scaledTileHeight = tileHeightNum * scaleFactor;
     const scaledGroutWidth = groutWidthNum * scaleFactor;
 
-    // Generate tiles based on pattern
-    const renderTiles = () => {
-      const tiles: ReactElement[] = [];
-      let tileId = 0;
+    // Limit number of tiles for performance
+    const maxTiles = renderQuality === 'low' ? 20 : renderQuality === 'medium' ? 50 : 100;
+    let tileCount = 0;
 
-      // Helper function to add a tile with accessibility attributes
-      const addTile = (x: number, y: number, w: number, h: number, rotation = 0) => {
-        tiles.push(
-          <G 
-            key={`tile-${tileId++}`} 
-            rotation={rotation} 
-            origin={`${x + w/2}, ${y + h/2}`}
-            accessible={true}
-            accessibilityLabel={`Tile ${tileId}`}
-            accessibilityHint={`Position: ${Math.round(x)}, ${Math.round(y)}. Size: ${Math.round(w)} by ${Math.round(h)} units`}
-          >
-            <Rect
-              x={x}
-              y={y}
-              width={w}
-              height={h}
-              fill={tileColor}
-              stroke={groutColor}
-              strokeWidth={scaledGroutWidth}
-            />
-          </G>
-        );
-      };
-      
-      // Calculate number of tiles that can fit
-      const tilesPerRow = Math.ceil(width / (scaledTileWidth + scaledGroutWidth));
-      const tilesPerColumn = Math.ceil(height / (scaledTileHeight + scaledGroutWidth));
-      
-      switch (pattern) {
-        case 'grid':
-          // Simple grid pattern
-          for (let y = scaledGroutWidth; y < height; y += scaledTileHeight + scaledGroutWidth) {
-            for (let x = scaledGroutWidth; x < width; x += scaledTileWidth + scaledGroutWidth) {
-              addTile(x, y, scaledTileWidth, scaledTileHeight);
-            }
-          }
-          break;
-          
-        case 'brick':
-          // Brick pattern with offset rows
-          for (let y = scaledGroutWidth; y < height; y += scaledTileHeight + scaledGroutWidth) {
-            const isOffsetRow = Math.floor(y / (scaledTileHeight + scaledGroutWidth)) % 2 === 1;
-            const xOffset = isOffsetRow ? (scaledTileWidth + scaledGroutWidth) / 2 : 0;
-            
-            for (let x = scaledGroutWidth - xOffset; x < width; x += scaledTileWidth + scaledGroutWidth) {
-              addTile(x, y, scaledTileWidth, scaledTileHeight);
-            }
-          }
-          break;
-          
-        case 'herringbone':
-          // Herringbone pattern (V-shaped)
-          const unitWidth = scaledTileWidth + scaledTileHeight;
-          const unitHeight = scaledTileWidth + scaledTileHeight;
-          
-          for (let y = -unitHeight; y < height; y += unitHeight) {
-            for (let x = -unitWidth; x < width; x += unitWidth) {
-              // Horizontal tile
-              addTile(
-                x + scaledTileHeight,
-                y + scaledTileWidth,
-                scaledTileWidth,
-                scaledTileHeight,
-                90
-              );
-              
-              // Vertical tile
-              addTile(
-                x + scaledTileWidth,
-                y,
-                scaledTileWidth,
-                scaledTileHeight
-              );
-            }
-          }
-          break;
-          
-        case 'diagonal':
-          // Diagonal pattern (45-degree rotation)
-          const diagonalOffset = (scaledTileWidth + scaledTileHeight) / 2;
-          
-          for (let y = -scaledTileHeight; y < height; y += scaledTileHeight + scaledGroutWidth) {
-            for (let x = -scaledTileWidth; x < width; x += scaledTileWidth + scaledGroutWidth) {
-              addTile(
-                x + diagonalOffset,
-                y + diagonalOffset,
-                scaledTileWidth,
-                scaledTileHeight,
-                45
-              );
-            }
-          }
-          break;
-          
-        case 'basketweave':
-          // Basketweave pattern (interwoven)
-          const weaveUnitWidth = scaledTileWidth * 2 + scaledGroutWidth;
-          const weaveUnitHeight = scaledTileHeight * 2 + scaledGroutWidth;
-          
-          for (let y = scaledGroutWidth; y < height; y += weaveUnitHeight) {
-            for (let x = scaledGroutWidth; x < width; x += weaveUnitWidth) {
-              // First pair of tiles
-              addTile(x, y, scaledTileWidth, scaledTileHeight);
-              addTile(x + scaledTileWidth + scaledGroutWidth, y, scaledTileWidth, scaledTileHeight);
-              
-              // Second pair of tiles (offset)
-              addTile(x, y + scaledTileHeight + scaledGroutWidth, scaledTileWidth, scaledTileHeight);
-              addTile(x + scaledTileWidth + scaledGroutWidth, y + scaledTileHeight + scaledGroutWidth, scaledTileWidth, scaledTileHeight);
-            }
-          }
-          break;
-      }
-      
-      return tiles;
+    const addTile = (x: number, y: number, w: number, h: number, key: string) => {
+      if (tileCount >= maxTiles) return;
+
+      tiles.push(
+        <View
+          key={key}
+          style={{
+            position: 'absolute',
+            left: x,
+            top: y,
+            width: w,
+            height: h,
+            backgroundColor: tileColor || '#cccccc',
+            borderWidth: scaledGroutWidth,
+            borderColor: groutColor || '#666666',
+          }}
+        />
+      );
+      tileCount++;
     };
 
-    return (
-      <Svg 
-        width={width} 
-        height={height}
-        accessible={true}
-        accessibilityLabel={accessibilityLabel}
-        accessibilityHint={accessibilityHint}
-        testID="tile-preview"
-        onAccessibilityAction={onAccessibilityAction}
-      >
-        <G>
-          {renderTiles()}
-        </G>
-      </Svg>
-    );
-  };
+    // Calculate number of tiles that can fit
+    const tilesPerRow = Math.ceil(width / (scaledTileWidth + scaledGroutWidth));
+    const tilesPerColumn = Math.ceil(height / (scaledTileHeight + scaledGroutWidth));
+
+    switch (pattern) {
+      case 'grid':
+        // Simple grid pattern
+        for (let row = 0; row < Math.min(tilesPerColumn, 10); row++) {
+          for (let col = 0; col < Math.min(tilesPerRow, 10); col++) {
+            const x = col * (scaledTileWidth + scaledGroutWidth) + scaledGroutWidth;
+            const y = row * (scaledTileHeight + scaledGroutWidth) + scaledGroutWidth;
+            addTile(x, y, scaledTileWidth, scaledTileHeight, `grid-${row}-${col}`);
+          }
+        }
+        break;
+
+      case 'brick':
+        // Brick pattern with offset rows
+        for (let row = 0; row < Math.min(tilesPerColumn, 8); row++) {
+          const isOffsetRow = row % 2 === 1;
+          const xOffset = isOffsetRow ? (scaledTileWidth + scaledGroutWidth) / 2 : 0;
+
+          for (let col = 0; col < Math.min(tilesPerRow, 10); col++) {
+            const x = col * (scaledTileWidth + scaledGroutWidth) + scaledGroutWidth - xOffset;
+            const y = row * (scaledTileHeight + scaledGroutWidth) + scaledGroutWidth;
+            addTile(x, y, scaledTileWidth, scaledTileHeight, `brick-${row}-${col}`);
+          }
+        }
+        break;
+
+      case 'herringbone':
+        // Simplified herringbone pattern
+        for (let row = 0; row < Math.min(tilesPerColumn, 6); row++) {
+          for (let col = 0; col < Math.min(tilesPerRow, 8); col++) {
+            const x = col * (scaledTileWidth + scaledGroutWidth) + scaledGroutWidth;
+            const y = row * (scaledTileHeight + scaledGroutWidth) + scaledGroutWidth;
+
+            // Alternate between horizontal and vertical tiles
+            if ((row + col) % 2 === 0) {
+              addTile(x, y, scaledTileWidth, scaledTileHeight, `herringbone-h-${row}-${col}`);
+            } else {
+              addTile(x, y, scaledTileHeight, scaledTileWidth, `herringbone-v-${row}-${col}`);
+            }
+          }
+        }
+        break;
+
+      default:
+        // Default grid pattern
+        for (let row = 0; row < Math.min(tilesPerColumn, 8); row++) {
+          for (let col = 0; col < Math.min(tilesPerRow, 8); col++) {
+            const x = col * (scaledTileWidth + scaledGroutWidth) + scaledGroutWidth;
+            const y = row * (scaledTileHeight + scaledGroutWidth) + scaledGroutWidth;
+            addTile(x, y, scaledTileWidth, scaledTileHeight, `default-${row}-${col}`);
+          }
+        }
+    }
+
+    return tiles;
+  }, [pattern, tileColor, groutColor, tileWidthNum, tileHeightNum, groutWidthNum, width, height, renderQuality]);
 
   return (
-    <View 
+    <View
       ref={containerRef}
-      style={{ width, height }}
+      style={{
+        width,
+        height,
+        backgroundColor: groutColor || '#666666',
+        position: 'relative',
+        overflow: 'hidden'
+      }}
       accessible={true}
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      accessibilityActions={[
-        { name: 'activate', label: 'Activate' },
-        { name: 'longpress', label: 'Long press' }
-      ]}
-      onAccessibilityAction={onAccessibilityAction}
       testID="tile-preview"
     >
-      {renderNative()}
+      {renderTiles}
     </View>
   );
 };

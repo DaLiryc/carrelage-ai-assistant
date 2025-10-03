@@ -23,9 +23,9 @@ import theme from '../../utils/theme';
 
 type RootStackParamList = {
   Home: undefined;
-  Preview: { projectId: string };
-  MaterialEstimate: { projectId: string };
-  Export: { projectId: string };
+  Preview: { projectData: ProjectData };
+  MaterialEstimate: { projectData: ProjectData };
+  Export: { projectData: ProjectData };
 };
 
 type MaterialEstimateScreenProps = {
@@ -34,40 +34,34 @@ type MaterialEstimateScreenProps = {
 };
 
 const MaterialEstimateScreen: React.FC<MaterialEstimateScreenProps> = ({ navigation, route }) => {
-  const [project, setProject] = useState<ProjectData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { projectData } = route.params;
+  const [project, setProject] = useState<ProjectData | null>(projectData);
+  const [loading, setLoading] = useState(false);
   const [layoutResult, setLayoutResult] = useState<LayoutResult | null>(null);
   const [materialEstimate, setMaterialEstimate] = useState<MaterialEstimate | null>(null);
   const [materialPrices, setMaterialPrices] = useState<MaterialPrices>(getDefaultMaterialPrices());
-  
+
   useEffect(() => {
-    loadProject();
-  }, [route.params.projectId]);
-  
-  const loadProject = async () => {
+    if (projectData) {
+      loadProjectData();
+    }
+  }, [projectData]);
+
+  const loadProjectData = async () => {
     try {
       setLoading(true);
-      const projectId = route.params.projectId;
-      const loadedProject = await getProject(projectId);
-      
-      if (loadedProject) {
-        setProject(loadedProject);
-        
-        // Calculate layout if needed
-        if (loadedProject.tileConfig) {
-          const layout = calculateOptimalLayout(loadedProject);
-          setLayoutResult(layout);
-          
-          // Calculate material estimate
-          const estimate = calculateMaterialEstimate(loadedProject, layout, materialPrices);
-          setMaterialEstimate(estimate);
-        }
-      } else {
-        Alert.alert('Error', 'Project not found');
-        navigation.goBack();
+
+      if (projectData && projectData.tileConfig) {
+        // Calculate layout
+        const layout = calculateOptimalLayout(projectData);
+        setLayoutResult(layout);
+
+        // Calculate material estimate
+        const estimate = calculateMaterialEstimate(projectData, layout, materialPrices);
+        setMaterialEstimate(estimate);
       }
     } catch (error) {
-      Alert.alert('Error', 'Failed to load project: ' + (error instanceof Error ? error.message : String(error)));
+      Alert.alert('Error', 'Failed to calculate material estimate: ' + (error instanceof Error ? error.message : String(error)));
     } finally {
       setLoading(false);
     }
@@ -252,7 +246,7 @@ const MaterialEstimateScreen: React.FC<MaterialEstimateScreenProps> = ({ navigat
   
   const handleNext = () => {
     if (project) {
-      navigation.navigate('Export', { projectId: project.id });
+      navigation.navigate('Export', { projectData: project });
     }
   };
   
@@ -303,7 +297,7 @@ const MaterialEstimateScreen: React.FC<MaterialEstimateScreenProps> = ({ navigat
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Tile Size:</Text>
               <Text style={styles.summaryValue}>
-                {project.tileConfig.width} x {project.tileConfig.length} {project.unit}
+                {project.tileConfig.tileWidth} x {project.tileConfig.tileHeight} {project.tileConfig.unit}
               </Text>
             </View>
             

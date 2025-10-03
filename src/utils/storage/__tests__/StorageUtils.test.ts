@@ -44,6 +44,21 @@ describe('StorageUtils', () => {
       dimensions: { width: 100, length: 100 },
       unit: 'meters',
       images: [],
+      tileConfig: {
+        pattern: 'grid',
+        tileWidth: 30,
+        tileHeight: 30,
+        groutWidth: 2,
+        tileColor: 'white',
+        groutColor: 'gray',
+        unit: 'meters'
+      },
+      layoutResults: {
+        totalTiles: 12,
+        wholeTiles: 9,
+        cutTiles: 3,
+        wastagePercentage: 15
+      }
     };
 
     it('should save a valid project', async () => {
@@ -97,6 +112,21 @@ describe('StorageUtils', () => {
       dimensions: { width: 100, length: 100 },
       unit: 'meters',
       images: [],
+      tileConfig: {
+        pattern: 'grid',
+        tileWidth: 30,
+        tileHeight: 30,
+        groutWidth: 2,
+        tileColor: 'white',
+        groutColor: 'gray',
+        unit: 'meters'
+      },
+      layoutResults: {
+        totalTiles: 12,
+        wholeTiles: 9,
+        cutTiles: 3,
+        wastagePercentage: 15
+      }
     };
 
     it('should return project when found', async () => {
@@ -143,6 +173,21 @@ describe('StorageUtils', () => {
           dimensions: { width: 100, length: 100 },
           unit: 'meters',
           images: [],
+          tileConfig: {
+            pattern: 'grid',
+            tileWidth: 30,
+            tileHeight: 30,
+            groutWidth: 2,
+            tileColor: 'white',
+            groutColor: 'gray',
+            unit: 'meters'
+          },
+          layoutResults: {
+            totalTiles: 12,
+            wholeTiles: 9,
+            cutTiles: 3,
+            wastagePercentage: 15
+          }
         },
         {
           id: uuidv4(),
@@ -154,6 +199,21 @@ describe('StorageUtils', () => {
           dimensions: { width: 200, length: 200 },
           unit: 'meters',
           images: [],
+          tileConfig: {
+            pattern: 'grid',
+            tileWidth: 30,
+            tileHeight: 30,
+            groutWidth: 2,
+            tileColor: 'white',
+            groutColor: 'gray',
+            unit: 'meters'
+          },
+          layoutResults: {
+            totalTiles: 49,
+            wholeTiles: 45,
+            cutTiles: 4,
+            wastagePercentage: 8
+          }
         },
       ];
 
@@ -177,6 +237,21 @@ describe('StorageUtils', () => {
       dimensions: { width: 100, length: 100 },
       unit: 'meters',
       images: [],
+      tileConfig: {
+        pattern: 'grid',
+        tileWidth: 30,
+        tileHeight: 30,
+        groutWidth: 2,
+        tileColor: 'white',
+        groutColor: 'gray',
+        unit: 'meters'
+      },
+      layoutResults: {
+        totalTiles: 12,
+        wholeTiles: 9,
+        cutTiles: 3,
+        wastagePercentage: 15
+      }
     };
 
     it('should delete project successfully', async () => {

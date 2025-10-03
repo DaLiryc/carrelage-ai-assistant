@@ -6,6 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 interface CameraCaptureProps {
   onImageCaptured: (imageUri: string) => void;
   onCancel: () => void;
+  enableCalibration?: boolean;
+  calibrationMode?: boolean;
 }
 
 const CameraCapture: React.FC<CameraCaptureProps> = ({ onImageCaptured, onCancel }) => {

@@ -1,4 +1,4 @@
-import { 
+import {
   collection,
   doc,
   getDoc,
@@ -14,6 +14,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { v4 as uuidv4 } from 'uuid';
 import { db, auth } from './config';
 import ProjectRepository from '../../utils/ProjectService';
+import { MeasurementData, IrregularRoomShape, CameraCalibration } from '../../types/project';
 
 // Interface for project data
 export interface Project {
@@ -305,13 +306,13 @@ export const deleteProject = async (projectId: string): Promise<boolean> => {
   try {
     // Remove from local storage
     const localProjectsJson = await AsyncStorage.getItem(PROJECTS_STORAGE_KEY);
-    
+
     if (localProjectsJson) {
       const localProjects: Project[] = JSON.parse(localProjectsJson);
       const updatedProjects = localProjects.filter(p => p.id !== projectId);
       await AsyncStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(updatedProjects));
     }
-    
+
     // If authenticated, delete from Firestore
     if (auth.currentUser) {
       try {
@@ -324,7 +325,7 @@ export const deleteProject = async (projectId: string): Promise<boolean> => {
         // Continue even if Firestore delete fails
       }
     }
-    
+
     return true;
   } catch (error) {
     console.error('Error deleting project:', error);
@@ -332,7 +333,175 @@ export const deleteProject = async (projectId: string): Promise<boolean> => {
   }
 };
 
+// Update project with enhanced measurement data
+export const updateProjectMeasurementData = async (
+  projectId: string,
+  measurementData: MeasurementData
+): Promise<Project | null> => {
+  try {
+    // Get the project first
+    const project = await getProjectById(projectId);
+    if (!project) {
+      throw new Error(`Project not found: ${projectId}`);
+    }
+
+    // Update the project with enhanced measurement data
+    const updatedProject: Project = {
+      ...project,
+      measurements: {
+        width: measurementData.width?.toString() || project.measurements?.width || '',
+        length: measurementData.length?.toString() || project.measurements?.length || '',
+        height: measurementData.height?.toString() || project.measurements?.height || '',
+        unit: measurementData.unit,
+      },
+      updatedAt: Date.now(),
+    };
+
+    // Update local storage
+    const localProjectsJson = await AsyncStorage.getItem(PROJECTS_STORAGE_KEY);
+    const localProjects: Project[] = localProjectsJson ? JSON.parse(localProjectsJson) : [];
+    const updatedProjects = localProjects.map(p => p.id === projectId ? updatedProject : p);
+    await AsyncStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(updatedProjects));
+
+    // If authenticated and project has userId, update in Firestore
+    if (auth.currentUser && project.userId) {
+      try {
+        const projectRef = doc(db, 'projects', projectId);
+
+        await updateDoc(projectRef, {
+          measurements: updatedProject.measurements,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        console.error('Error updating project in Firestore:', error);
+        // Continue with local update even if Firestore update fails
+      }
+    }
+
+    return updatedProject;
+  } catch (error) {
+    console.error('Error updating project measurement data:', error);
+    return null;
+  }
+};
+
+// Update project with irregular room shape data
+export const updateProjectIrregularShape = async (
+  projectId: string,
+  irregularShape: IrregularRoomShape
+): Promise<Project | null> => {
+  try {
+    // Get the project first
+    const project = await getProjectById(projectId);
+    if (!project) {
+      throw new Error(`Project not found: ${projectId}`);
+    }
+
+    // Calculate area if not provided
+    const area = irregularShape.area || calculatePolygonArea(irregularShape.points);
+
+    // Update the project with irregular shape data
+    const updatedProject: Project = {
+      ...project,
+      measurements: {
+        width: Math.sqrt(area * 1.2).toString(), // Approximate width based on area
+        length: Math.sqrt(area / 1.2).toString(), // Approximate length based on area
+        height: project.measurements?.height || '',
+        unit: project.measurements?.unit || MeasurementUnit.CM,
+      },
+      updatedAt: Date.now(),
+    };
+
+    // Update local storage
+    const localProjectsJson = await AsyncStorage.getItem(PROJECTS_STORAGE_KEY);
+    const localProjects: Project[] = localProjectsJson ? JSON.parse(localProjectsJson) : [];
+    const updatedProjects = localProjects.map(p => p.id === projectId ? updatedProject : p);
+    await AsyncStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(updatedProjects));
+
+    // If authenticated and project has userId, update in Firestore
+    if (auth.currentUser && project.userId) {
+      try {
+        const projectRef = doc(db, 'projects', projectId);
+
+        await updateDoc(projectRef, {
+          measurements: updatedProject.measurements,
+          irregularShape: irregularShape,
+          area: area,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        console.error('Error updating project in Firestore:', error);
+        // Continue with local update even if Firestore update fails
+      }
+    }
+
+    return updatedProject;
+  } catch (error) {
+    console.error('Error updating project irregular shape:', error);
+    return null;
+  }
+};
+
+// Helper function to calculate polygon area using Shoelace formula
+const calculatePolygonArea = (points: { x: number; y: number }[]): number => {
+  if (points.length < 3) return 0;
+
+  let area = 0;
+  for (let i = 0; i < points.length; i++) {
+    const j = (i + 1) % points.length;
+    area += points[i].x * points[j].y;
+    area -= points[j].x * points[i].y;
+  }
+  return Math.abs(area) / 2;
+};
+
+// Update project with camera calibration data
+export const updateProjectCameraCalibration = async (
+  projectId: string,
+  calibration: CameraCalibration
+): Promise<Project | null> => {
+  try {
+    // Get the project first
+    const project = await getProjectById(projectId);
+    if (!project) {
+      throw new Error(`Project not found: ${projectId}`);
+    }
+
+    // Update the project with camera calibration data
+    const updatedProject: Project = {
+      ...project,
+      updatedAt: Date.now(),
+    };
+
+    // Update local storage
+    const localProjectsJson = await AsyncStorage.getItem(PROJECTS_STORAGE_KEY);
+    const localProjects: Project[] = localProjectsJson ? JSON.parse(localProjectsJson) : [];
+    const updatedProjects = localProjects.map(p => p.id === projectId ? updatedProject : p);
+    await AsyncStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(updatedProjects));
+
+    // If authenticated and project has userId, update in Firestore
+    if (auth.currentUser && project.userId) {
+      try {
+        const projectRef = doc(db, 'projects', projectId);
+
+        await updateDoc(projectRef, {
+          cameraCalibration: calibration,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (error) {
+        console.error('Error updating project in Firestore:', error);
+        // Continue with local update even if Firestore update fails
+      }
+    }
+
+    return updatedProject;
+  } catch (error) {
+    console.error('Error updating project camera calibration:', error);
+    return null;
+  }
+};
+
 export enum MeasurementUnit {
   CM = 'cm',
   INCHES = 'inches',
-} 
+}

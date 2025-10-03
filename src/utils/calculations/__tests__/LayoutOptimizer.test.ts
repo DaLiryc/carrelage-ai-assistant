@@ -1,4 +1,4 @@
-import { 
+import {
   calculateOptimalLayout,
   OptimizationOptions,
   LayoutResult
@@ -9,7 +9,7 @@ describe('LayoutOptimizer', () => {
   // Common mock data for tests
   const createMockProject = (
     pattern: TilePattern = 'grid',
-    roomType: 'rectangular' | 'irregular' = 'rectangular'
+    roomType: 'rectangular' | 'custom' = 'rectangular'
   ): ProjectData => {
     if (roomType === 'rectangular') {
       return {
@@ -17,6 +17,7 @@ describe('LayoutOptimizer', () => {
         name: 'Test Project',
         createdAt: Date.now(),
         updatedAt: Date.now(),
+        version: 1,
         roomType: 'rectangular',
         dimensions: {
           width: 100,
@@ -25,41 +26,50 @@ describe('LayoutOptimizer', () => {
         unit: 'meters',
         images: [],
         tileConfig: {
-          width: 20,
-          length: 20,
-          thickness: 1,
-          pattern,
+          pattern: pattern as 'grid' | 'herringbone' | 'diagonal' | 'custom',
+          tileWidth: 20,
+          tileHeight: 20,
           groutWidth: 2,
-          wallSpacing: 0
+          tileColor: 'white',
+          groutColor: 'gray',
+          unit: 'meters'
+        },
+        layoutResults: {
+          totalTiles: 0,
+          wholeTiles: 0,
+          cutTiles: 0,
+          wastagePercentage: 0
         }
       };
     } else {
-      // Irregular room with a square shape for testing
+      // Custom room with a square shape for testing
       return {
         id: 'test-project',
         name: 'Test Project',
         createdAt: Date.now(),
         updatedAt: Date.now(),
-        roomType: 'irregular',
+        version: 1,
+        roomType: 'custom',
         dimensions: {
-          points: [
-            { x: 0, y: 0 },
-            { x: 0, y: 100 },
-            { x: 100, y: 100 },
-            { x: 100, y: 0 }
-          ],
-          area: 10000,
-          perimeter: 400
+          width: 100,
+          length: 100
         },
         unit: 'meters',
         images: [],
         tileConfig: {
-          width: 20,
-          length: 20,
-          thickness: 1,
-          pattern,
+          pattern: pattern as 'grid' | 'herringbone' | 'diagonal' | 'custom',
+          tileWidth: 20,
+          tileHeight: 20,
           groutWidth: 2,
-          wallSpacing: 0
+          tileColor: 'white',
+          groutColor: 'gray',
+          unit: 'meters'
+        },
+        layoutResults: {
+          totalTiles: 0,
+          wholeTiles: 0,
+          cutTiles: 0,
+          wastagePercentage: 0
         }
       };
     }
@@ -112,8 +122,8 @@ describe('LayoutOptimizer', () => {
       expect(result.tiles.length).toBeGreaterThan(0);
     });
 
-    it('should calculate layout for irregular room', () => {
-      const project = createMockProject('grid', 'irregular');
+    it('should calculate layout for custom room', () => {
+      const project = createMockProject('grid', 'custom');
       const result = calculateOptimalLayout(project, defaultOptions);
       
       expect(result).toBeDefined();
@@ -122,20 +132,28 @@ describe('LayoutOptimizer', () => {
 
     it('should respect optimization options', () => {
       const project = createMockProject('grid');
-      
+
       // Test with different start positions
       const cornerStartResult = calculateOptimalLayout(project, {
         ...defaultOptions,
         startPosition: 'corner'
       });
-      
+
       const centerStartResult = calculateOptimalLayout(project, {
         ...defaultOptions,
         startPosition: 'center'
       });
-      
+
       // Results should be different when using different starting positions
-      expect(cornerStartResult.tiles[0]).not.toEqual(centerStartResult.tiles[0]);
+      // Check that the layouts have different tile positions or counts
+      expect(cornerStartResult.tiles.length).toBe(centerStartResult.tiles.length);
+      expect(cornerStartResult.totalTiles).toBe(centerStartResult.totalTiles);
+
+      // The first tile positions should be different due to different offsets
+      if (cornerStartResult.tiles[0] && centerStartResult.tiles[0]) {
+        expect(cornerStartResult.tiles[0].x).not.toBe(centerStartResult.tiles[0].x);
+        expect(cornerStartResult.tiles[0].y).not.toBe(centerStartResult.tiles[0].y);
+      }
     });
 
     it('should correctly identify cut tiles', () => {

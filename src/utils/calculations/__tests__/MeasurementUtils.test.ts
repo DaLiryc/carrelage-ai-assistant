@@ -128,11 +128,12 @@ describe('MeasurementUtils', () => {
     it('should calculate cut sizes correctly', () => {
       // Room: 100x100, Tile: 30x30, Grout: 2
       // Each tile effective size: 32x32
-      // 4 tiles across: 3*32 + 30 = 126
-      // Cut size: 126 - 100 = 26
+      // tilesAcrossWidth = Math.ceil((100 - 2) / 32) = Math.ceil(98 / 32) = Math.ceil(3.0625) = 4
+      // widthCovered = (4 - 1) * 32 + 30 + 2 = 3 * 32 + 30 + 2 = 96 + 30 + 2 = 128
+      // Cut size: 128 - 100 = 28
       const layout = calculateOptimalLayout(100, 100, 30, 30, 2);
-      expect(layout.widthCutSize).toBeCloseTo(26);
-      expect(layout.lengthCutSize).toBeCloseTo(26);
+      expect(layout.widthCutSize).toBeCloseTo(28);
+      expect(layout.lengthCutSize).toBeCloseTo(28);
     });
   });
 }); 

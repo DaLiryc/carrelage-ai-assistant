@@ -20,8 +20,9 @@ export type RootStackParamList = {
   TileConfig: { projectData?: ProjectData };
   Preview: { projectData: ProjectData };
   CuttingGuide: { projectData: ProjectData };
-  MaterialEstimate: { projectId: string };
-  Export: { projectId: string };
+  MaterialEstimate: { projectData: ProjectData };
+  MultiRoomLayout: { projectData: ProjectData };
+  Export: { projectData: ProjectData };
   Help: undefined;
   PatternTutorials: undefined;
   Onboarding: undefined;

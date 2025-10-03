@@ -4,8 +4,10 @@ import Svg, { Line } from 'react-native-svg';
 
 interface ReferenceObjectSelectorProps {
   imageUri: string;
-  onMeasurementComplete: (pixelLength: number) => void;
+  onMeasurementComplete: (pixelLength: number, referenceLength?: number) => void;
   onCancel: () => void;
+  enableCalibrationMode?: boolean;
+  knownReferenceLength?: number;
 }
 
 const ReferenceObjectSelector: React.FC<ReferenceObjectSelectorProps> = ({
