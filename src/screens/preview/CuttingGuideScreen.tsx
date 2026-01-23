@@ -28,7 +28,7 @@ import RoomLayoutVisualization from '../../components/visualizations/RoomLayoutV
 import { ProjectData, RoomDimensions } from '../../types/project';
 
 // Define types for cutting information
-interface CutTileInfo {
+export interface CutTileInfo {
   originalWidth: number;
   originalHeight: number;
   cutWidth: number;
@@ -38,13 +38,13 @@ interface CutTileInfo {
   cutType: 'first-cut' | 'last-cut' | 'middle-cut' | 'full-tile';
 }
 
-interface TilePlacementInfo {
+export interface TilePlacementInfo {
     sizeCm: number;
     isCut: boolean;
     type: 'first' | 'middle' | 'last';
 }
 
-interface CuttingDimensionInfo {
+export interface CuttingDimensionInfo {
   dimensionName: 'Width' | 'Length';
   roomDimCm: number;
   tileDimCm: number;
@@ -55,7 +55,7 @@ interface CuttingDimensionInfo {
   actualNumTiles: number;
 }
 
-interface CuttingGuideData {
+export interface CuttingGuideData {
   roomWidthCm: number;
   roomLengthCm: number;
   tileWidthCm: number;
@@ -321,7 +321,7 @@ const CuttingGuideScreen: React.FC<Props> = ({ navigation, route }) => {
     const cutPieces = Array.from(cutPiecesMap.values());
     const totalTilesNeeded = cutPieces.reduce((sum, piece) => sum + piece.quantity, 0);
     const fullTilesNeeded = cutPieces.filter(p => p.orientation === 'full').reduce((sum, p) => sum + p.quantity, 0);
-    const wasteFactorPercentage = projectData.tileConfig?.wasteFactor ?? 10; 
+    const wasteFactorPercentage = currentConfig.wasteFactor ?? 10;
     const tilesWithWaste = Math.ceil(totalTilesNeeded * (1 + wasteFactorPercentage / 100));
 
     return {
@@ -342,12 +342,33 @@ const CuttingGuideScreen: React.FC<Props> = ({ navigation, route }) => {
   
   const handleShare = async () => {
     if (!cuttingInfo || !config) return;
-    Alert.alert("Share PDF", "PDF export functionality is not yet implemented.");
+    try {
+      const { exportToPDF } = await import('../../utils/export/ExportUtils');
+      const filePath = await exportToPDF(
+        projectData,
+        { totalTiles: cuttingInfo.totalTilesNeeded, wholeTiles: cuttingInfo.fullTilesNeeded, cutTiles: cuttingInfo.totalTilesNeeded - cuttingInfo.fullTilesNeeded, tiles: cuttingInfo.cutPieces, wastagePercentage: cuttingInfo.wasteFactorPercentage },
+        null,
+        { includeLayout: true, includeCuttingGuide: true, includeMaterialList: false }
+      );
+      const { shareExportedFile } = await import('../../utils/export/ExportUtils');
+      await shareExportedFile(filePath);
+    } catch (error) {
+      logger.error('Error sharing PDF:', error);
+      Alert.alert('Error', 'Failed to export PDF. Please try again.');
+    }
   };
   
   const handleExportCsv = async () => {
     if (!cuttingInfo || !config) return;
-    Alert.alert("Export CSV", "CSV export functionality is not yet implemented.");
+    try {
+      const { exportCuttingGuideToCSV } = await import('../../utils/export/ExportUtils');
+      const filePath = await exportCuttingGuideToCSV(projectData.name, cuttingInfo);
+      const { shareExportedFile } = await import('../../utils/export/ExportUtils');
+      await shareExportedFile(filePath);
+    } catch (error) {
+      logger.error('Error exporting CSV:', error);
+      Alert.alert('Error', 'Failed to export CSV. Please try again.');
+    }
   };
 
   const renderCutPiece = (item: CutTileInfo, index: number) => (

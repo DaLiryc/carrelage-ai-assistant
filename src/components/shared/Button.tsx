@@ -1,7 +1,3 @@
-/**
- * Button.tsx
- * Reusable button component with different variants and styles.
- */
 import React from 'react';
 import {
     TouchableOpacity,
@@ -12,6 +8,8 @@ import {
   } from 'react-native';
 import theme from '../../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
+import Animated from 'react-native-reanimated';
+import { usePressAnimation } from '../../utils/animations';
 
 type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'text';
 
@@ -38,6 +36,8 @@ const Button: React.FC<ButtonProps> = ({
   textStyle,
   icon,
 }) => {
+  const { onPressIn, onPressOut, animatedStyle } = usePressAnimation(0.96);
+
   const getVariantStyles = () => {
     switch (variant) {
       case 'primary':
@@ -71,34 +71,37 @@ const Button: React.FC<ButtonProps> = ({
   const variantStyles = getVariantStyles();
 
   return (
-    <TouchableOpacity
-      testID={testID}
-      style={[
-        styles.container,
-        variantStyles.container,
-        disabled && styles.disabled,
-        style,
-      ]}
-      onPress={onPress}
-      disabled={disabled || loading}
-      activeOpacity={0.8}
-    >
-      {loading ? (
-        <ActivityIndicator size="small" color={variantStyles.text.color} />
-      ) : (
-        <View style={styles.contentContainer}>
-          {icon && (
-            <Ionicons
-              name={icon}
-              size={20}
-              color={variantStyles.text.color}
-              style={styles.icon}
-            />
-          )}
-          <Text style={[variantStyles.text, textStyle]}>{title}</Text>
-        </View>
-      )}
-    </TouchableOpacity>
+    <Animated.View style={[animatedStyle, style]}>
+      <TouchableOpacity
+        testID={testID}
+        style={[
+          styles.container,
+          variantStyles.container,
+          disabled && styles.disabled,
+        ]}
+        onPress={onPress}
+        onPressIn={onPressIn}
+        onPressOut={onPressOut}
+        disabled={disabled || loading}
+        activeOpacity={0.8}
+      >
+        {loading ? (
+          <ActivityIndicator size="small" color={variantStyles.text.color} />
+        ) : (
+          <View style={styles.contentContainer}>
+            {icon && (
+              <Ionicons
+                name={icon}
+                size={20}
+                color={variantStyles.text.color}
+                style={styles.icon}
+              />
+            )}
+            <Text style={[variantStyles.text, textStyle]}>{title}</Text>
+          </View>
+        )}
+      </TouchableOpacity>
+    </Animated.View>
   );
 };
 

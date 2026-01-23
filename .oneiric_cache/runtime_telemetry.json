@@ -1,0 +1,10 @@
+{
+  "orchestrator_pid": 9936,
+  "started_at": "2026-01-23T13:41:47.473835+00:00",
+  "updated_at": "2026-01-23T14:53:17.762190+00:00",
+  "uptime_seconds": 4290.28828,
+  "counters": {
+    "startup_events": 1,
+    "snapshot_updates": 144
+  }
+}

@@ -2,7 +2,6 @@ import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { RootStackParamList } from './types';
 
-// Import screens
 import LoginScreen from '../screens/auth/LoginScreen';
 import RegisterScreen from '../screens/auth/RegisterScreen';
 import HomeScreen from '../screens/HomeScreen';
@@ -21,25 +20,25 @@ const AppNavigator: React.FC = () => {
       initialRouteName="Login"
       screenOptions={{
         headerShown: true,
+        animation: 'slide_from_right',
+        animationDuration: 300,
       }}
     >
-      {/* Auth routes */}
       <Stack.Screen
         name="Login"
         component={LoginScreen}
-        options={{ headerShown: false }}
+        options={{ headerShown: false, animation: 'fade' }}
       />
       <Stack.Screen
         name="Register"
         component={RegisterScreen}
-        options={{ headerShown: false }}
+        options={{ headerShown: false, animation: 'slide_from_right' }}
       />
 
-      {/* Main routes */}
       <Stack.Screen
         name="Home"
         component={HomeScreen}
-        options={{ headerShown: false }}
+        options={{ headerShown: false, animation: 'fade' }}
       />
       <Stack.Screen
         name="Measurements"
@@ -54,12 +53,18 @@ const AppNavigator: React.FC = () => {
       <Stack.Screen
         name="CuttingGuide"
         component={CuttingGuideScreen}
-        options={{ title: 'Cutting Guide' }}
+        options={{ 
+          title: 'Cutting Guide',
+          animation: 'slide_from_bottom',
+        }}
       />
       <Stack.Screen
         name="MaterialEstimate"
         component={MaterialEstimateScreen}
-        options={{ title: 'Material Estimate' }}
+        options={{ 
+          title: 'Material Estimate',
+          animation: 'slide_from_bottom',
+        }}
       />
       <Stack.Screen
         name="PatternTutorials"
@@ -69,10 +74,10 @@ const AppNavigator: React.FC = () => {
       <Stack.Screen
         name="Onboarding"
         component={OnboardingScreen}
-        options={{ headerShown: false }}
+        options={{ headerShown: false, animation: 'fade' }}
       />
     </Stack.Navigator>
   );
 };
 
-export default AppNavigator; 
+export default AppNavigator;

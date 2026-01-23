@@ -7,7 +7,7 @@ import {
    Dimensions
  } from 'react-native';
 import theme from '../../utils/theme';
-import Button from './Button';
+import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
 
 interface ModalProps {
   visible: boolean;
@@ -18,9 +18,6 @@ interface ModalProps {
   testID?: string;
 }
 
-/**
- * A modal component for displaying content on top of the current screen
- */
 const Modal: FC<ModalProps> = ({
   visible,
   onDismiss,
@@ -40,7 +37,11 @@ const Modal: FC<ModalProps> = ({
       <TouchableWithoutFeedback onPress={onDismiss}>
         <View style={styles.overlay}>
           <TouchableWithoutFeedback onPress={(e: any) => e.stopPropagation()}>
-            <View style={[styles.container, contentContainerStyle]}>
+            <Animated.View 
+              entering={ZoomIn.duration(300)}
+              exiting={ZoomOut.duration(200)}
+              style={[styles.container, contentContainerStyle]}
+            >
               <View style={styles.content}>
                 {children}
               </View>
@@ -50,7 +51,7 @@ const Modal: FC<ModalProps> = ({
                   {footer}
                 </View>
               )}
-            </View>
+            </Animated.View>
           </TouchableWithoutFeedback>
         </View>
       </TouchableWithoutFeedback>
@@ -91,4 +92,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default Modal; 
+export default Modal;

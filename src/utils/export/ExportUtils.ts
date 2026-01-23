@@ -8,6 +8,35 @@ import RNFS from 'react-native-fs';
 import { ProjectData } from '../storage/StorageUtils';
 import { LayoutResult } from '../calculations/LayoutOptimizer';
 import { MaterialEstimate } from '../calculations/MaterialCalculator';
+import type { CuttingGuideData, CutTileInfo, CuttingDimensionInfo } from '../../screens/preview/CuttingGuideScreen';
+
+/**
+ * Material estimate data structure for sharing
+ */
+export interface ShareableMaterialEstimate {
+  tiles: {
+    totalCount: number;
+    fullCount: number;
+    cutCount: number;
+    totalCost: number;
+  };
+  grout: {
+    weightKg: number;
+    bagsNeeded: number;
+    totalCost: number;
+  };
+  adhesive: {
+    weightKg: number;
+    bagsNeeded: number;
+    totalCost: number;
+  };
+  spacers: {
+    count: number;
+    packsNeeded: number;
+  };
+  totalCost: number;
+  wastePercentage: number;
+}
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 
@@ -255,28 +284,186 @@ export async function exportToPDF(
 }
 
 /**
- * Share the exported file
- * @param filePath Path to the file to share
- * @returns Promise resolving when the share dialog is displayed
+ * Share exported file
+ * @param filePath Path to file to share
+ * @returns Promise resolving when share dialog is displayed
  */
 export async function shareExportedFile(filePath: string): Promise<void> {
-  // This is a placeholder implementation
-  // In a real implementation, we would use a library like react-native-share
-  // to display the share dialog
-  
-  // For now, we'll just log the file path
-  console.log(`File ready to share: ${filePath}`);
-  
-  // In a real implementation, we would do something like:
-  // import Share from 'react-native-share';
-  // 
-  // const options = {
-  //   title: 'Share Tile Layout',
-  //   url: `file://${filePath}`,
-  //   type: 'application/pdf',
-  // };
-  // 
-  // await Share.open(options);
+  try {
+    const fileExists = await RNFS.exists(filePath);
+    if (!fileExists) {
+      throw new Error(`File not found: ${filePath}`);
+    }
+
+    const fileData = await RNFS.readFile(filePath, 'base64');
+    const filename = filePath.split('/').pop() || 'tile_layout.pdf';
+
+    const shareOptions: {
+      title: string;
+      message: string;
+      url?: string;
+      mimeType?: string;
+    } = {
+      title: 'Tile Cutting Guide',
+      message: 'Here is my tile cutting project estimate and layout.',
+      mimeType: 'application/pdf',
+    };
+
+    if (Platform.OS === 'web') {
+      const byteCharacters = atob(fileData);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: 'application/pdf' });
+      shareOptions.url = URL.createObjectURL(blob);
+    } else {
+      await Sharing.shareAsync({
+        url: `file://${filePath}`,
+        mimeType: 'application/pdf',
+        dialogTitle: 'Share Tile Layout',
+        UTI: 'com.adobe.pdf',
+      });
+      return;
+    }
+
+    if (navigator.share && shareOptions.url) {
+      await navigator.share({
+        title: shareOptions.title,
+        text: shareOptions.message,
+        files: [new File([fileData], filename, { type: 'application/pdf' })],
+      });
+    } else if (shareOptions.url) {
+      const link = document.createElement('a');
+      link.href = shareOptions.url;
+      link.download = filename;
+      link.click();
+    }
+  } catch (error) {
+    console.error('Error sharing file:', error);
+    throw error;
+  }
+}
+
+    // Read file to get base64 data
+    const fileData = await RNFS.readFile(filePath, 'base64');
+
+    // Get filename from path
+    const filename = filePath.split('/').pop() || 'tile_layout.pdf';
+
+    // Prepare share options
+    const shareOptions: {
+      title: string;
+      message: string;
+      url?: string;
+      mimeType?: string;
+    } = {
+      title: 'Tile Cutting Guide',
+      message: 'Here is my tile cutting project estimate and layout.',
+      mimeType: 'application/pdf',
+    };
+
+    // Determine if we're sharing a local file or need to use base64
+    if (Platform.OS === 'web') {
+      // On web, create a blob URL
+      const byteCharacters = atob(fileData);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
+      }
+      const byteArray = new Uint8Array(byteNumbers);
+      const blob = new Blob([byteArray], { type: 'application/pdf' });
+      shareOptions.url = URL.createObjectURL(blob);
+    } else {
+      // On native platforms, share the file directly
+      await Sharing.shareAsync({
+        url: `file://${filePath}`,
+        mimeType: 'application/pdf',
+        dialogTitle: 'Share Tile Layout',
+        UTI: 'com.adobe.pdf',
+      });
+      return;
+    }
+
+    // For web platform, use Web Share API if available
+    if (navigator.share && shareOptions.url) {
+      await navigator.share({
+        title: shareOptions.title,
+        text: shareOptions.message,
+        files: [new File([fileData], filename, { type: 'application/pdf' })],
+      });
+    } else if (shareOptions.url) {
+      // Fallback: open in new tab or download
+      const link = document.createElement('a');
+      link.href = shareOptions.url;
+      link.download = filename;
+      link.click();
+    }
+  } catch (error) {
+    console.error('Error sharing file:', error);
+    throw error;
+  }
+}
+
+/**
+ * Share material estimates as text summary
+ * @param materialEstimate Material estimate data
+ * @param projectName Name of the project
+ * @returns Promise resolving when share dialog is displayed
+ */
+export async function shareMaterialEstimate(
+  materialEstimate: ShareableMaterialEstimate,
+  projectName: string
+): Promise<void> {
+  try {
+    const summary = `
+Tile Cutting Project: ${projectName}
+
+Material Estimates:
+- Total Tiles Needed: ${materialEstimate.tiles.totalCount}
+- Full Tiles: ${materialEstimate.tiles.fullCount}
+- Cut Tiles: ${materialEstimate.tiles.cutCount}
+- Waste Factor: ${materialEstimate.wastePercentage}%
+
+Additional Materials:
+- Grout: ${materialEstimate.grout.weightKg.toFixed(2)} kg (${materialEstimate.grout.bagsNeeded} bags)
+- Adhesive: ${materialEstimate.adhesive.weightKg.toFixed(2)} kg (${materialEstimate.adhesive.bagsNeeded} bags)
+- Spacers: ${materialEstimate.spacers.count} (${materialEstimate.spacers.packsNeeded} packs)
+
+Cost Breakdown:
+- Tiles: $${materialEstimate.tiles.totalCost.toFixed(2)}
+- Grout: $${materialEstimate.grout.totalCost.toFixed(2)}
+- Adhesive: $${materialEstimate.adhesive.totalCost.toFixed(2)}
+- Total Cost: $${materialEstimate.totalCost.toFixed(2)}
+
+Generated by Tile Cutting Assistant
+    `.trim();
+
+    const shareOptions = {
+      title: `Material Estimate - ${projectName}`,
+      message: summary,
+    };
+
+    if (Platform.OS !== 'web') {
+      await Sharing.shareAsync({
+        message: summary,
+        title: shareOptions.title,
+        dialogTitle: 'Share Material Estimate',
+      });
+    } else if (navigator.share) {
+      await navigator.share({
+        title: shareOptions.title,
+        text: summary,
+      });
+    } else {
+      await navigator.clipboard.writeText(summary);
+      alert('Summary copied to clipboard!');
+    }
+  } catch (error) {
+    console.error('Error sharing material estimate:', error);
+    throw error;
+  }
 }
 
 /**
@@ -308,7 +495,7 @@ export async function exportToJSON(
  * Export a project as CSV
  * @param project The project data
  * @param outputFilename Optional output filename
- * @returns Promise resolving to the path of the exported CSV file
+ * @returns Promise resolving to path of exported CSV file
  */
 export async function exportToCSV(
   project: ProjectData,
@@ -341,4 +528,75 @@ export async function exportToCSV(
     console.error('Failed to export project as CSV:', error);
     throw error;
   }
+}
+
+/**
+ * Export cutting guide data to CSV
+ * @param projectName Name of the project
+ * @param cuttingGuide Cutting guide data to export
+ * @returns Promise resolving to path of exported CSV file
+ */
+export async function exportCuttingGuideToCSV(
+  projectName: string,
+  cuttingGuide: CuttingGuideData
+): Promise<string> {
+  try {
+    const timestamp = new Date().getTime();
+    const filename = `cutting_guide_${projectName}_${timestamp}.csv`;
+    const destPath = Platform.OS === 'ios'
+      ? `${RNFS.DocumentDirectoryPath}/${filename}`
+      : `${RNFS.ExternalDirectoryPath}/${filename}`;
+    
+    const rows: string[][] = [
+      ['Cutting Guide Summary'],
+      ['Project Name', projectName],
+      ['Room Size', `${cuttingGuide.roomWidthCm.toFixed(1)}cm x ${cuttingGuide.roomLengthCm.toFixed(1)}cm`],
+      ['Tile Size', `${cuttingGuide.tileWidthCm.toFixed(1)}cm x ${cuttingGuide.tileHeightCm.toFixed(1)}cm`],
+      ['Grout Width', `${cuttingGuide.groutWidthCm.toFixed(1)}cm`],
+      ['Total Tiles', cuttingGuide.totalTilesNeeded.toString()],
+      ['Full Tiles', cuttingGuide.fullTilesNeeded.toString()],
+      ['Waste Factor', `${cuttingGuide.wasteFactorPercentage}%`],
+      ['Tiles with Waste', cuttingGuide.tilesWithWaste.toString()],
+      [],
+      
+      ['Width Cuts'],
+      ['Room Width (cm)', cuttingGuide.cutsByWidth.roomDimCm.toFixed(1)],
+      ['Tile Width (cm)', cuttingGuide.cutsByWidth.tileDimCm.toFixed(1)],
+      ['Grout Width (cm)', cuttingGuide.cutsByWidth.groutWidthCm.toFixed(1)],
+      ['Full Tiles', cuttingGuide.cutsByWidth.numFullTiles.toString()],
+      ['Cut Tiles', cuttingGuide.cutsByWidth.numCutTiles.toString()],
+      ['Total Tiles', cuttingGuide.cutsByWidth.actualNumTiles.toString()],
+      [],
+      
+      ['Length Cuts'],
+      ['Room Length (cm)', cuttingGuide.cutsByLength.roomDimCm.toFixed(1)],
+      ['Tile Height (cm)', cuttingGuide.cutsByLength.tileDimCm.toFixed(1)],
+      ['Grout Width (cm)', cuttingGuide.cutsByLength.groutWidthCm.toFixed(1)],
+      ['Full Tiles', cuttingGuide.cutsByLength.numFullTiles.toString()],
+      ['Cut Tiles', cuttingGuide.cutsByLength.numCutTiles.toString()],
+      ['Total Tiles', cuttingGuide.cutsByLength.actualNumTiles.toString()],
+      [],
+      
+      ['Cut Pieces'],
+      ['Cut Width (cm)', 'Cut Height (cm)', 'Orientation', 'Cut Type', 'Quantity'],
+    ];
+    
+    cuttingGuide.cutPieces.forEach((piece) => {
+      rows.push([
+        piece.cutWidth.toFixed(1),
+        piece.cutHeight.toFixed(1),
+        piece.orientation,
+        piece.cutType,
+        piece.quantity.toString(),
+      ]);
+    });
+    
+    const content = rows.map(row => row.map(field => `"${String(field).replace(/"/g, '""')}"`).join(',')).join('\n');
+    await RNFS.writeFile(destPath, content, 'utf8');
+    return destPath;
+  } catch (error) {
+    console.error('Failed to export cutting guide as CSV:', error);
+    throw error;
+  }
+}
 } 

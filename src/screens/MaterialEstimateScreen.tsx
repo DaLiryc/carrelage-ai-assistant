@@ -26,6 +26,7 @@ import { useLogger } from '../utils/Logger';
 import theme from '../utils/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { TileConfig } from '../types/tileConfig';
+import { shareMaterialEstimate } from '../utils/export/ExportUtils';
 
 type MaterialEstimateScreenProps = {
   navigation: StackNavigationProp<RootStackParamList, 'MaterialEstimate'>;
@@ -88,13 +89,123 @@ const MaterialEstimateScreen: React.FC<MaterialEstimateScreenProps> = ({ navigat
     );
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
+    if (!materialEstimates) return;
+
+    const projectName = config?.pattern ? `Tile Project - ${config.pattern.charAt(0).toUpperCase() + config.pattern.slice(1)}` : 'Tile Project';
+
     Alert.alert(
-      'Export Options',
-      'Choose an export format',
+      'Share Material Estimate',
+      'How would you like to share this estimate?',
       [
-        { text: 'PDF', onPress: () => console.log('Export as PDF') },
-        { text: 'Email', onPress: () => console.log('Send via Email') },
+        {
+          text: 'Share as Text',
+          onPress: async () => {
+            try {
+              await shareMaterialEstimate(
+                {
+                  tiles: {
+                    totalCount: materialEstimates.totalTilesWithWaste,
+                    fullCount: materialEstimates.fullTiles,
+                    cutCount: materialEstimates.partialTiles,
+                    totalCost: materialEstimates.tileCost,
+                  },
+                  grout: {
+                    weightKg: materialEstimates.groutWeight,
+                    bagsNeeded: Math.ceil(materialEstimates.groutWeight / 5),
+                    totalCost: materialEstimates.groutCost,
+                  },
+                  adhesive: {
+                    weightKg: materialEstimates.adhesiveNeeded,
+                    bagsNeeded: Math.ceil(materialEstimates.adhesiveNeeded / 5),
+                    totalCost: materialEstimates.adhesiveCost,
+                  },
+                  spacers: {
+                    count: Math.ceil(materialEstimates.totalTilesWithWaste / 10),
+                    packsNeeded: Math.ceil(Math.ceil(materialEstimates.totalTilesWithWaste / 10) / 100),
+                  },
+                  totalCost: materialEstimates.totalCost,
+                  wastePercentage: parseFloat(wasteFactor),
+                },
+                projectName
+              );
+            } catch (error) {
+              Alert.alert('Error', 'Failed to share material estimate. Please try again.');
+            }
+          }
+        },
+        {
+          text: 'Share via Email',
+          onPress: async () => {
+            try {
+              await shareMaterialEstimate(
+                {
+                  tiles: {
+                    totalCount: materialEstimates.totalTilesWithWaste,
+                    fullCount: materialEstimates.fullTiles,
+                    cutCount: materialEstimates.partialTiles,
+                    totalCost: materialEstimates.tileCost,
+                  },
+                  grout: {
+                    weightKg: materialEstimates.groutWeight,
+                    bagsNeeded: Math.ceil(materialEstimates.groutWeight / 5),
+                    totalCost: materialEstimates.groutCost,
+                  },
+                  adhesive: {
+                    weightKg: materialEstimates.adhesiveNeeded,
+                    bagsNeeded: Math.ceil(materialEstimates.adhesiveNeeded / 5),
+                    totalCost: materialEstimates.adhesiveCost,
+                  },
+                  spacers: {
+                    count: Math.ceil(materialEstimates.totalTilesWithWaste / 10),
+                    packsNeeded: Math.ceil(Math.ceil(materialEstimates.totalTilesWithWaste / 10) / 100),
+                  },
+                  totalCost: materialEstimates.totalCost,
+                  wastePercentage: parseFloat(wasteFactor),
+                },
+                projectName
+              );
+            } catch (error) {
+              Alert.alert('Error', 'Failed to open email. Please try again.');
+            }
+          }
+        },
+        {
+          text: 'Copy to Clipboard',
+          onPress: async () => {
+            try {
+              await shareMaterialEstimate(
+                {
+                  tiles: {
+                    totalCount: materialEstimates.totalTilesWithWaste,
+                    fullCount: materialEstimates.fullTiles,
+                    cutCount: materialEstimates.partialTiles,
+                    totalCost: materialEstimates.tileCost,
+                  },
+                  grout: {
+                    weightKg: materialEstimates.groutWeight,
+                    bagsNeeded: Math.ceil(materialEstimates.groutWeight / 5),
+                    totalCost: materialEstimates.groutCost,
+                  },
+                  adhesive: {
+                    weightKg: materialEstimates.adhesiveNeeded,
+                    bagsNeeded: Math.ceil(materialEstimates.adhesiveNeeded / 5),
+                    totalCost: materialEstimates.adhesiveCost,
+                  },
+                  spacers: {
+                    count: Math.ceil(materialEstimates.totalTilesWithWaste / 10),
+                    packsNeeded: Math.ceil(Math.ceil(materialEstimates.totalTilesWithWaste / 10) / 100),
+                  },
+                  totalCost: materialEstimates.totalCost,
+                  wastePercentage: parseFloat(wasteFactor),
+                },
+                projectName
+              );
+            } catch (error) {
+              Alert.alert('Error', 'Failed to copy to clipboard. Please try again.');
+            }
+          }
+        },
         { text: 'Cancel', style: 'cancel' }
       ]
     );
@@ -317,18 +428,22 @@ const MaterialEstimateScreen: React.FC<MaterialEstimateScreenProps> = ({ navigat
             </Card>
 
             <View style={styles.buttonContainer}>
-              <Button
-                title="Save Estimate"
-                onPress={handleSave}
-                style={styles.button}
-              />
-              <Button
-                title="Export"
-                onPress={handleExport}
-                style={[styles.button, styles.secondaryButton]}
-                textStyle={styles.secondaryButtonText}
-              />
-            </View>
+               <Button
+                 title="Save Estimate"
+                 onPress={handleSave}
+                 style={styles.button}
+                 accessibilityLabel="Save material estimate"
+                 accessibilityRole="button"
+               />
+               <Button
+                 title="Share"
+                 onPress={handleExport}
+                 style={[styles.button, styles.secondaryButton]}
+                 textStyle={styles.secondaryButtonText}
+                 accessibilityLabel="Share material estimate"
+                 accessibilityRole="button"
+               />
+             </View>
           </ScrollView>
         )}
       </View>

@@ -19,31 +19,26 @@ import TextInput from '../components/shared/TextInput';
 import Modal from '../components/shared/Modal';
 import ModalHeader from '../components/shared/ModalHeader';
 import { useLogger } from '../utils/Logger';
-import theme from '../utils/theme';
+import { colors, spacing, typography, borderRadius, elevation, animation, shadows } from '../utils/theme';
 import repository from '../utils/ProjectService';
 import { useAuth } from '../contexts/AuthContext';
 import { useOnboarding } from '../contexts/OnboardingContext';
 import { useProject } from '../contexts/ProjectContext';
+import Animated, { FadeInUp } from 'react-native-reanimated';
+
 const logoImage = require('../../assets/icon.png');
 
-// Import Ionicons based on platform
 let Ionicons: any;
 if (Platform.OS === 'web') {
-  // Use web polyfill for icons
   Ionicons = require('../utils/web/vector-icons-polyfill').Ionicons;
 } else {
-  // Use native vector icons
   Ionicons = require('@expo/vector-icons').Ionicons;
 }
 
 type HomeScreenProps = {
-  navigation: any; // Simplified for now
+  navigation: any;
 };
 
-/**
- * Home Screen for the Tile Cutting Guide Application
- * Main entry point for users to access all app features
- */
 const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const logger = useLogger('HomeScreen');
   const { user, logout } = useAuth();
@@ -56,7 +51,6 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const isTabletOrDesktop = width > 768;
   const { projects } = useProject();
 
-  // Log component mounting
   useEffect(() => {
     logger.log('Home Screen mounted');
     logger.log('Current user:', user ? `${user.displayName || 'Unnamed'} (${user.uid})` : 'No user');
@@ -65,31 +59,24 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     };
   }, []);
 
-  // Handle creating a new project
   const handleCreateProject = async () => {
     if (!projectName.trim()) {
       setProjectNameError('Project name is required');
       return;
     }
 
-    // Reset error if validation passes
     setProjectNameError('');
     
     try {
-      // Show loading indicator
       setIsCreating(true);
       
-      // Create a new project
       const project = await repository.createProject(projectName.trim());
       
-      // Close modal
       setModalVisible(false);
       
-      // Navigate to measurement screen with project ID
       logger.log(`Created project: ${project.name} (${project.id})`);
       navigation.navigate('Measurements', { projectId: project.id });
       
-      // Reset project name for next time
       setProjectName('');
     } catch (error: any) {
       logger.error(`Error creating project: ${error.message}`);
@@ -99,7 +86,6 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     }
   };
 
-  // Handle opening the modal for new project
   const handleNewProject = () => {
     logger.debug('Opening new project modal');
     setModalVisible(true);
@@ -107,19 +93,16 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     setProjectNameError('');
   };
 
-  // Handle navigating to existing projects
   const handleExistingProjects = () => {
     logger.log('Navigating to Projects list');
     navigation.navigate('ProjectsList');
   };
 
-  // Handle showing help information
   const handleHelp = () => {
     logger.log('Navigating to Help screen');
     navigation.navigate('Help');
   };
 
-  // Handle logout
   const handleLogout = async () => {
     try {
       logger.log('Logging out user');
@@ -131,52 +114,52 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     }
   };
 
-  // Handle showing onboarding
   const handleShowOnboarding = () => {
     logger.log('Showing onboarding screen');
     showOnboarding();
   };
 
-  // Render feature card
   const renderFeatureCard = (
     title: string, 
     description: string, 
     icon: string, 
     buttonTitle: string, 
     onPress: () => void,
-    variant: 'primary' | 'secondary' | 'outline' = 'primary'
+    variant: 'primary' | 'secondary' | 'outline' = 'primary',
+    index: number
   ) => (
-    <Card style={[styles.card, isTabletOrDesktop && styles.tabletCard]}>
-      <View style={styles.cardHeader}>
-        <View style={[styles.iconContainer, 
-          variant === 'primary' ? styles.primaryIconContainer : 
-          variant === 'secondary' ? styles.secondaryIconContainer : 
-          styles.outlineIconContainer
-        ]}>
-          <Ionicons 
-            name={icon as any} 
-            size={24} 
-            color={variant === 'outline' ? theme.colors.primary : 'white'} 
-          />
+    <Animated.View entering={FadeInUp.delay(index * 100).duration(500)} style={[styles.cardWrapper, isTabletOrDesktop && styles.tabletCard]}>
+      <Card style={styles.card}>
+        <View style={styles.cardHeader}>
+          <View style={[styles.iconContainer, 
+            variant === 'primary' ? styles.primaryIconContainer : 
+            variant === 'secondary' ? styles.secondaryIconContainer : 
+            styles.outlineIconContainer
+          ]}>
+            <Ionicons 
+              name={icon as any} 
+              size={24} 
+              color={variant === 'outline' ? theme.colors.primary : 'white'} 
+            />
+          </View>
+          <Text style={styles.cardTitle}>{title}</Text>
         </View>
-        <Text style={styles.cardTitle}>{title}</Text>
-      </View>
-      <Text style={styles.cardDescription}>
-        {description}
-      </Text>
-      <Button 
-        title={buttonTitle} 
-        onPress={onPress} 
-        style={styles.cardButton}
-        variant={variant}
-      />
-    </Card>
+        <Text style={styles.cardDescription}>
+          {description}
+        </Text>
+        <Button 
+          title={buttonTitle} 
+          onPress={onPress} 
+          style={styles.cardButton}
+          variant={variant}
+        />
+      </Card>
+    </Animated.View>
   );
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
-        {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerContent}>
             <View style={styles.logoContainer}>
@@ -209,11 +192,9 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
                 <Ionicons name="log-out-outline" size={24} color={theme.colors.primary} />
                 <Text style={styles.headerButtonText}>Log Out</Text>
               </TouchableOpacity>
-            </View>
           </View>
         </View>
 
-        {/* Content */}
         <ScrollView 
           style={styles.scrollContainer} 
           contentContainerStyle={[
@@ -228,7 +209,8 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
             'add-circle-outline',
             'New Project',
             handleNewProject,
-            'primary'
+            'primary',
+            0
           )}
 
           {renderFeatureCard(
@@ -237,7 +219,8 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
             'folder-outline',
             'View Projects',
             handleExistingProjects,
-            'secondary'
+            'secondary',
+            1
           )}
 
           {renderFeatureCard(
@@ -249,7 +232,21 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
               logger.log('Navigating to Projects list for export');
               navigation.navigate('ProjectsList', { purpose: 'export' });
             },
-            'secondary'
+            'secondary',
+            2
+          )}
+
+          {renderFeatureCard(
+            'Collaboration',
+            'Share projects with collaborators, manage permissions, and work together in real-time.',
+            'people-outline',
+            'Collaborate',
+            () => {
+              logger.log('Navigating to Share Projects');
+              navigation.navigate('ShareProjects');
+            },
+            'secondary',
+            3
           )}
 
           {renderFeatureCard(
@@ -258,7 +255,8 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
             'help-circle-outline',
             'Get Help',
             handleHelp,
-            'outline'
+            'outline',
+            4
           )}
 
           {renderFeatureCard(
@@ -270,11 +268,11 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
               logger.log('Navigating to Pattern Tutorials');
               navigation.navigate('PatternTutorials');
             },
-            'secondary'
+            'secondary',
+            5
           )}
         </ScrollView>
 
-        {/* New Project Modal */}
         <Modal
           visible={modalVisible}
           onDismiss={() => setModalVisible(false)}
@@ -335,24 +333,21 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
     height: '100%',
-    backgroundColor: theme.colors.background
+    backgroundColor: colors.surface.background,
   },
   header: {
     width: '100%',
-    padding: theme.spacing.lg,
-    backgroundColor: theme.colors.surface,
+    padding: spacing.lg,
+    backgroundColor: colors.surface.surface,
     borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
+    borderBottomColor: colors.border.default,
     ...Platform.select({
       web: {
-        boxShadow: '0px 2px 4px rgba(0, 0, 0, 0.05)'
+        boxShadow: `0px 2px 4px ${shadows.sm.shadowColor}`,
       },
       default: {
-        elevation: 2,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 2,
+        elevation: elevation.sm,
+        ...shadows.sm,
       }
     })
   },
@@ -368,78 +363,73 @@ const styles = StyleSheet.create({
   logoImage: {
     width: 48,
     height: 48,
-    marginRight: 12,
-    borderRadius: 12,
+    marginRight: spacing.md,
+    borderRadius: borderRadius.md,
     resizeMode: 'contain',
   },
   headerTitle: {
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: 'bold',
-    color: theme.colors.text,
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.text.primary,
   },
   headerSubtitle: {
-    fontSize: theme.typography.fontSize.sm,
-    color: theme.colors.textSecondary,
+    fontSize: typography.fontSize.sm,
+    color: colors.text.secondary,
   },
   headerButtons: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
+    gap: spacing.md,
   },
   headerButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    padding: 8,
+    gap: spacing.xs,
+    padding: spacing.sm,
   },
   headerButtonText: {
-    color: theme.colors.primary,
-    fontSize: 16,
-    fontWeight: '500',
+    color: colors.primary.DEFAULT,
+    fontSize: typography.fontSize.md,
+    fontWeight: typography.fontWeight.medium,
   },
   scrollContainer: {
     flex: 1,
   },
   contentContainer: {
-    padding: theme.spacing.lg,
-    paddingBottom: theme.spacing.xxl,
+    padding: spacing.lg,
+    paddingBottom: spacing.xxl,
   },
   tabletContentContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
   },
+  cardWrapper: {
+    marginBottom: spacing.lg,
+    width: '100%',
+  },
   card: {
-    marginBottom: theme.spacing.lg,
-    padding: theme.spacing.lg,
-    borderRadius: theme.borderRadius.md,
-    backgroundColor: theme.colors.surface,
+    padding: spacing.lg,
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.surface.card,
     ...Platform.select({
       web: {
-        boxShadow: '0px 4px 8px rgba(0, 0, 0, 0.08)',
-        transition: 'transform 0.2s, box-shadow 0.2s',
-        ':hover': {
-          transform: 'translateY(-4px)',
-          boxShadow: '0px 8px 16px rgba(0, 0, 0, 0.12)',
-        }
+        boxShadow: `0px 4px 8px ${shadows.md.shadowColor}`,
+        transition: `transform ${animation.duration.normal}ms, box-shadow ${animation.duration.normal}ms`,
       },
       default: {
-        elevation: 3,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
+        elevation: elevation.md,
+        ...shadows.md,
       }
     })
   },
   tabletCard: {
     width: '48%',
-    marginBottom: theme.spacing.lg,
   },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: theme.spacing.md,
+    marginBottom: spacing.md,
   },
   iconContainer: {
     width: 40,
@@ -447,63 +437,63 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: theme.spacing.md,
+    marginRight: spacing.md,
   },
   primaryIconContainer: {
-    backgroundColor: theme.colors.primary,
+    backgroundColor: colors.primary.DEFAULT,
   },
   secondaryIconContainer: {
-    backgroundColor: theme.colors.secondary,
+    backgroundColor: colors.secondary.DEFAULT,
   },
   outlineIconContainer: {
     backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: theme.colors.primary,
+    borderColor: colors.primary.DEFAULT,
   },
   cardTitle: {
-    fontSize: theme.typography.fontSize.lg,
-    fontWeight: 'bold',
-    color: theme.colors.text,
+    fontSize: typography.fontSize.lg,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.text.primary,
   },
   cardDescription: {
-    fontSize: theme.typography.fontSize.md,
-    color: theme.colors.textSecondary,
-    marginBottom: theme.spacing.lg,
-    lineHeight: 22,
+    fontSize: typography.fontSize.md,
+    color: colors.text.secondary,
+    marginBottom: spacing.lg,
+    lineHeight: typography.lineHeight.normal,
   },
   cardButton: {
     alignSelf: 'flex-start',
   },
   modalContent: {
-    padding: theme.spacing.lg,
+    padding: spacing.lg,
   },
   modalText: {
-    fontSize: theme.typography.fontSize.md,
-    color: theme.colors.textSecondary,
-    marginBottom: theme.spacing.lg,
-    lineHeight: 22,
+    fontSize: typography.fontSize.md,
+    color: colors.text.secondary,
+    marginBottom: spacing.lg,
+    lineHeight: typography.lineHeight.normal,
   },
   modalFooter: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    padding: theme.spacing.lg,
+    padding: spacing.lg,
     borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
+    borderTopColor: colors.border.default,
   },
   modalButton: {
     minWidth: 100,
   },
   createButton: {
-    marginLeft: theme.spacing.md,
+    marginLeft: spacing.md,
   },
   loadingContainer: {
     justifyContent: 'center',
     alignItems: 'center',
     height: 40,
-    borderRadius: theme.borderRadius.md,
-    backgroundColor: theme.colors.surface,
+    borderRadius: borderRadius.md,
+    backgroundColor: colors.surface.card,
     borderWidth: 1,
-    borderColor: theme.colors.border,
+    borderColor: colors.border.default,
   },
 });
 

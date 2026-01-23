@@ -1,0 +1,10 @@
+{
+  "orchestrator_pid": 9936,
+  "updated_at": "2026-01-23T14:53:17.761664+00:00",
+  "watchers_running": true,
+  "remote_enabled": false,
+  "last_remote_sync_at": null,
+  "last_remote_error": null,
+  "lifecycle_state": {},
+  "activity_state": {}
+}
