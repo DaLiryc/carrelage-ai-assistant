@@ -18,9 +18,11 @@ import MeasurementScreen from './src/screens/measurement/MeasurementScreen';
 import TileConfigScreen from './src/screens/TileConfigScreen';
 import PreviewScreen from './src/screens/preview/PreviewScreen';
 import CuttingGuideScreen from './src/screens/preview/CuttingGuideScreen';
-import MaterialEstimateScreen from './src/screens/materialestimate/MaterialEstimateScreen';
+import MaterialEstimateScreen from './src/screens/MaterialEstimateScreen';
 import ExportScreen from './src/screens/export/ExportScreen';
 import HelpScreen from './src/screens/HelpScreen';
+import ShareProjectsScreen from './src/screens/ShareProjectsScreen';
+import ShareProjectDetailScreen from './src/screens/ShareProjectDetailScreen';
 
 // Import debug components
 import DebugPanel from './src/components/debug/DebugPanel';
@@ -69,6 +71,8 @@ const AppNavigator = () => {
               <Stack.Screen name="MaterialEstimate" component={MaterialEstimateScreen} />
               <Stack.Screen name="Export" component={ExportScreen} />
               <Stack.Screen name="Help" component={HelpScreen} />
+              <Stack.Screen name="ShareProjects" component={ShareProjectsScreen} />
+              <Stack.Screen name="ShareProjectDetail" component={ShareProjectDetailScreen} />
             </>
           ) : (
             // User is not signed in - show auth screens
